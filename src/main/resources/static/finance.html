@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>财务结算平台 - 出租车运营系统</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; padding: 20px; }
+        .container { max-width: 1100px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 20px;}
+        button { padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; color: white; font-weight: bold;}
+        button.danger { background-color: #ff4d4f; }
+        button.primary { background-color: #378eed; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; text-align: left; }
+        th, td { padding: 12px; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f9fa; }
+        .action-box { background: #fdf5e6; border: 1px solid #faecd8; padding: 20px; border-radius: 8px; margin-bottom: 30px; display: flex; gap: 15px; align-items: center;}
+        .action-box input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h2 id="welcomeText">财务结算平台</h2>
+        <button class="danger" onclick="logout()">退出登录</button>
+    </div>
+
+    <h3>一键生成结算单 (基于订单聚合)</h3>
+    <div class="action-box">
+        <label>结算周期开始日期：</label>
+        <input type="date" id="startDate">
+        <label>结算周期结束日期：</label>
+        <input type="date" id="endDate">
+        <button class="primary" onclick="generateSettlement()">开始核算生成</button>
+    </div>
+
+    <h3>系统结算账单汇总记录</h3>
+    <table>
+        <thead>
+        <tr>
+            <th>结算单ID</th>
+            <th>司机ID</th>
+            <th>周期区间</th>
+            <th>订单总数</th>
+            <th>总流水(元)</th>
+            <th>司机应得分成</th>
+            <th>平台抽取利润</th>
+            <th>状态</th>
+            <th>生成时间</th>
+        </tr>
+        </thead>
+        <tbody id="settlementTableBody">
+        </tbody>
+    </table>
+</div>
+
+<script>
+    const user = JSON.parse(localStorage.getItem('currentUser'));
+    if (!user || user.type !== 'finance') {
+        window.location.href = '/index.html';
+    } else {
+        document.getElementById('welcomeText').innerText = `财务专员：${user.username}`;
+        loadSettlements();
+    }
+
+    async function generateSettlement() {
+        const start = document.getElementById('startDate').value;
+        const end = document.getElementById('endDate').value;
+        if(!start || !end) return alert("请完整选择结算的起止日期！");
+
+        const res = await fetch(`/api/finance/generateSettlement?startDate=${start}&endDate=${end}`, {method: 'POST'});
+        const result = await res.json();
+
+        if(result.code === 200) {
+            alert(result.message);
+            loadSettlements(); // 刷新表格
+        } else {
+            alert("生成失败：" + result.message);
+        }
+    }
+
+    async function loadSettlements() {
+        const res = await fetch('/api/finance/settlements');
+        const result = await res.json();
+        const tbody = document.getElementById('settlementTableBody');
+        tbody.innerHTML = '';
+
+        if (result.data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:#888;">暂无历史结算记录</td></tr>';
+            return;
+        }
+
+        result.data.forEach(s => {
+            const statusStr = s.status === 0 ? '<span style="color:#faad14;">待司机确认</span>' : '<span style="color:#52c41a;">已确认发放</span>';
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                    <td>SET-${s.settlementId}</td>
+                    <td>DRV-${s.driverId}</td>
+                    <td>${s.periodStart} ~ ${s.periodEnd}</td>
+                    <td>${s.orderCount} 单</td>
+                    <td style="font-weight:bold;">¥${s.totalFare}</td>
+                    <td style="color:#52c41a; font-weight:bold;">¥${s.driverShare}</td>
+                    <td style="color:#378eed;">¥${s.platformShare}</td>
+                    <td>${statusStr}</td>
+                    <td>${s.createTime.substring(0, 10)}</td>
+                `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function logout() {
+        localStorage.removeItem('currentUser');
+        window.location.href = '/index.html';
+    }
+</script>
+</body>
+</html>

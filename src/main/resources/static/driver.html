@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>司机工作台 - 出租车运营系统</title>
+    <style>
+        :root {
+            --primary: #1890ff; --success: #52c41a; --danger: #ff4d4f; --warning: #faad14;
+            --bg: #f0f2f5; --card-bg: #ffffff; --text: #333333; --border: #e8e8e8;
+        }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: var(--bg); margin: 0; padding: 40px 20px; color: var(--text); }
+        .container { max-width: 900px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .header h2 { margin: 0; font-size: 24px; font-weight: 600; }
+        .card { background: var(--card-bg); border-radius: 8px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 24px; }
+        .card-title { font-size: 18px; font-weight: 600; margin-top: 0; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+        button { padding: 8px 16px; border: none; border-radius: 4px; font-size: 14px; cursor: pointer; transition: all 0.3s; font-weight: 500; }
+        button:hover { opacity: 0.8; }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-success { background-color: var(--success); color: white; }
+        .btn-outline { background-color: transparent; border: 1px solid var(--primary); color: var(--primary); }
+        .form-row { display: flex; gap: 20px; margin-bottom: 16px; flex-wrap: wrap; }
+        .form-group { flex: 1; min-width: 250px; }
+        .form-group label { display: block; margin-bottom: 8px; font-size: 14px; color: #555; }
+        .form-group input[type="text"], .form-group input[type="file"] { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 4px; font-size: 14px; transition: border-color 0.3s; }
+        .form-group input[type="text"]:focus { border-color: var(--primary); outline: none; }
+        .file-upload-wrapper { border: 1px dashed #d9d9d9; padding: 15px; border-radius: 4px; text-align: center; background: #fafafa; }
+        .status-alert { padding: 16px 20px; border-radius: 4px; margin-bottom: 24px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .status-alert.s0 { background: #e6f7ff; border: 1px solid #91d5ff; color: #096dd9; }
+        .status-alert.s1 { background: #f6ffed; border: 1px solid #b7eb8f; color: #389e0d; }
+        .status-alert.s3 { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+        .order-card { border: 1px solid var(--border); padding: 16px; border-radius: 6px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; transition: box-shadow 0.3s; }
+        .order-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+        .order-info { line-height: 1.6; }
+        .order-meta { font-size: 13px; color: #888; margin-top: 8px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h2 id="welcomeText">司机工作台</h2>
+        <button class="btn-danger" onclick="logout()">退出登录</button>
+    </div>
+
+    <div id="statusContainer"></div>
+
+    <div class="card" id="certificationForm" style="display: none;">
+        <h3 class="card-title">资质认证资料填写</h3>
+        <div class="form-row">
+            <div class="form-group"><label>真实姓名</label><input type="text" id="driverName" placeholder="请输入真实姓名"></div>
+            <div class="form-group"><label>联系电话</label><input type="text" id="phone" placeholder="请输入11位手机号"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>身份证号</label><input type="text" id="idCard" placeholder="请输入18位身份证号"></div>
+            <div class="form-group"><label>驾驶证号</label><input type="text" id="licenseNo" placeholder="请输入驾驶证号"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group file-upload-wrapper">
+                <label style="font-weight:bold; color:var(--text);">上传身份证照片</label>
+                <input type="file" id="idCardPhotoFile" accept="image/*">
+            </div>
+            <div class="form-group file-upload-wrapper">
+                <label style="font-weight:bold; color:var(--text);">上传驾驶证照片</label>
+                <input type="file" id="licensePhotoFile" accept="image/*">
+            </div>
+        </div>
+        <div style="text-align: right; margin-top: 10px;">
+            <button class="btn-primary" onclick="submitProfile()" id="submitBtn">提交审核</button>
+        </div>
+    </div>
+
+    <div id="workspace" style="display: none;">
+        <div class="card" id="orderHall">
+            <div class="header" style="margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px;">
+                <h3 class="card-title" style="border:none; padding:0; margin:0;">抢单大厅 (实时刷新)</h3>
+                <button class="btn-outline" onclick="loadOrders()">手动刷新</button>
+            </div>
+            <div id="orderList"></div>
+        </div>
+
+        <div class="card" id="activeOrder" style="display:none; background: var(--primary); color:white; border:none;">
+            <h3 class="card-title" style="border-bottom-color: rgba(255,255,255,0.3); margin-bottom: 10px;">当前行程中</h3>
+            <p id="orderInfo" style="font-size: 16px; line-height: 1.8;"></p>
+            <div style="text-align: right; margin-top: 20px;">
+                <button id="tripBtn" class="btn-success" onclick="handleTrip()" style="font-size: 16px; padding: 12px 24px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);"></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const user = JSON.parse(localStorage.getItem('currentUser'));
+    let currentOrderId = null;
+    let currentOrderStatus = 0;
+
+    if (!user || user.type !== 'driver') {
+        window.location.href = '/index.html';
+    } else {
+        document.getElementById('welcomeText').innerText = `您好，${user.username}`;
+        loadProfileStatus();
+    }
+
+    // 文件上传辅助函数
+    async function uploadImage(fileInputId) {
+        const fileInput = document.getElementById(fileInputId);
+        if (!fileInput.files || fileInput.files.length === 0) return null;
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        const res = await fetch('/api/file/upload', { method: 'POST', body: formData });
+        const result = await res.json();
+        if (result.code === 200) {
+            return result.data; // 返回相对路径 URL
+        } else {
+            throw new Error(result.message || "上传图片失败");
+        }
+    }
+
+    // 1. 加载状态
+    async function loadProfileStatus() {
+        const res = await fetch(`/api/driver/myProfile?userId=${user.userId}`);
+        const data = await res.json();
+
+        const statusContainer = document.getElementById('statusContainer');
+        const form = document.getElementById('certificationForm');
+        const workspace = document.getElementById('workspace');
+
+        if (data.data) {
+            const s = data.data.status;
+            let statusHtml = '';
+
+            if (s === 0) {
+                form.style.display = 'none';
+                statusHtml = `<div class="status-alert s0"><span>您的资料正在审核中，请耐心等待。</span></div>`;
+            } else if (s === 1) {
+                form.style.display = 'none';
+                statusHtml = `<div class="status-alert s1"><span>资质认证已通过，您可以开始接单了。</span></div>`;
+                workspace.style.display = 'block';
+                loadOrders();
+                setInterval(loadOrders, 5000);
+            } else if (s === 3) {
+                // 被驳回，显示重新申请按钮，表单默认隐藏
+                form.style.display = 'none';
+                statusHtml = `
+                        <div class="status-alert s3">
+                            <span>您的资质审核未通过，请检查资料后重新提交。</span>
+                            <button class="btn-danger" onclick="document.getElementById('certificationForm').style.display='block';">重新填写申请</button>
+                        </div>`;
+            }
+            statusContainer.innerHTML = statusHtml;
+        } else {
+            // 完全未提交过
+            statusContainer.innerHTML = `<div class="status-alert s0">您尚未提交资质认证，请先填写下方表单。</div>`;
+            form.style.display = 'block';
+        }
+    }
+
+    // 2. 提交资质 (包含真实的图片上传)
+    async function submitProfile() {
+        try {
+            const btn = document.getElementById('submitBtn');
+            btn.innerText = "上传并提交中...";
+            btn.disabled = true;
+
+            // 检查必填项
+            const name = document.getElementById('driverName').value;
+            const phone = document.getElementById('phone').value;
+            const idCard = document.getElementById('idCard').value;
+            const licenseNo = document.getElementById('licenseNo').value;
+
+            if(!name || !phone || !idCard || !licenseNo) {
+                throw new Error("请将文本信息填写完整");
+            }
+
+            // 上传图片获取路径
+            const idCardPhotoUrl = await uploadImage('idCardPhotoFile');
+            const licensePhotoUrl = await uploadImage('licensePhotoFile');
+
+            if(!idCardPhotoUrl || !licensePhotoUrl) {
+                throw new Error("请同时上传身份证和驾驶证照片");
+            }
+
+            // 提交表单
+            const payload = {
+                userId: user.userId, name, idCard, licenseNo, phone,
+                idCardPhoto: idCardPhotoUrl,
+                licensePhoto: licensePhotoUrl
+            };
+
+            const res = await fetch('/api/driver/submitProfile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const result = await res.json();
+
+            if (result.code === 200) {
+                alert("资料提交成功！");
+                location.reload();
+            } else {
+                throw new Error(result.message);
+            }
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            const btn = document.getElementById('submitBtn');
+            btn.innerText = "提交审核";
+            btn.disabled = false;
+        }
+    }
+
+    // 3. 抢单大厅
+    async function loadOrders() {
+        if (currentOrderId) return;
+        const res = await fetch('/api/driver/pendingOrders');
+        const result = await res.json();
+        const list = document.getElementById('orderList');
+        list.innerHTML = '';
+
+        if(result.data.length === 0) {
+            list.innerHTML = '<div style="text-align:center; padding: 20px; color:#999;">暂无待接订单</div>';
+            return;
+        }
+
+        result.data.forEach(o => {
+            list.innerHTML += `
+                <div class="order-card">
+                    <div class="order-info">
+                        <strong style="color:var(--primary)">起</strong> ${o.pickupLocation}<br>
+                        <strong style="color:var(--success)">终</strong> ${o.dropoffLocation}
+                        <div class="order-meta">下单时间: ${o.createTime.replace('T', ' ')}</div>
+                    </div>
+                    <button class="btn-primary" onclick="grabOrder(${o.orderId}, '${o.pickupLocation}', '${o.dropoffLocation}')">立即抢单</button>
+                </div>`;
+        });
+    }
+
+    async function grabOrder(id, from, to) {
+        const res = await fetch(`/api/driver/grabOrder?orderId=${id}&userId=${user.userId}`, {method:'POST'});
+        const result = await res.json();
+        if(result.code === 200) {
+            currentOrderId = id;
+            currentOrderStatus = 1;
+            showActiveTrip(`起点：${from} <br>终点：${to}`);
+        } else {
+            alert(result.message);
+            loadOrders();
+        }
+    }
+
+    function showActiveTrip(tripDetails) {
+        document.getElementById('orderHall').style.display = 'none';
+        document.getElementById('activeOrder').style.display = 'block';
+        document.getElementById('orderInfo').innerHTML = tripDetails;
+        document.getElementById('tripBtn').innerText = currentOrderStatus === 1 ? "乘客已上车，开始行程" : "到达目的地，结束行程";
+        if(currentOrderStatus === 2) {
+            document.getElementById('tripBtn').className = "btn-danger";
+        }
+    }
+
+    async function handleTrip() {
+        if (currentOrderStatus === 1) {
+            await fetch(`/api/driver/startTrip?orderId=${currentOrderId}`, {method:'POST'});
+            currentOrderStatus = 2;
+            showActiveTrip(document.getElementById('orderInfo').innerHTML);
+        } else if (currentOrderStatus === 2) {
+            const dist = (Math.random() * 15 + 3).toFixed(2);
+            const dur = Math.floor(Math.random() * 30 + 10);
+
+            const res = await fetch(`/api/driver/endTrip?orderId=${currentOrderId}&distance=${dist}&duration=${dur}`, {method:'POST'});
+            const result = await res.json();
+
+            if(result.code === 200) {
+                alert(`行程结束！\n本次行驶 ${dist} 公里，用时 ${dur} 分钟。\n费用已根据计费规则自动结算。`);
+                location.reload();
+            } else {
+                alert("结算失败：" + result.message);
+            }
+        }
+    }
+
+    function logout() {
+        localStorage.removeItem('currentUser');
+        window.location.href = '/index.html';
+    }
+</script>
+</body>
+</html>

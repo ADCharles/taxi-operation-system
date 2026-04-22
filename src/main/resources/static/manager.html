@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>调度管理平台 - 出租车运营系统</title>
+    <style>
+        :root {
+            --primary: #1890ff; --success: #52c41a; --danger: #ff4d4f;
+            --bg: #f0f2f5; --card-bg: #ffffff; --text: #333333; --border: #e8e8e8;
+        }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background-color: var(--bg); margin: 0; padding: 40px 20px; color: var(--text); }
+        .container { max-width: 1100px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .header h2 { margin: 0; font-size: 24px; font-weight: 600; }
+        .card { background: var(--card-bg); border-radius: 8px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 24px; }
+        .card-title { font-size: 18px; font-weight: 600; margin-top: 0; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+        button { padding: 8px 16px; border: none; border-radius: 4px; font-size: 14px; cursor: pointer; transition: opacity 0.3s; font-weight: 500; }
+        button:hover { opacity: 0.8; }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-success { background-color: var(--success); color: white; }
+        .dispatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px; }
+        input[type="text"] { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 4px; font-size: 14px; outline: none; transition: border 0.3s; }
+        input[type="text"]:focus { border-color: var(--primary); }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 16px 12px; border-bottom: 1px solid var(--border); font-size: 14px; }
+        th { background-color: #fafafa; font-weight: 600; color: #555; }
+        tr:hover td { background-color: #fafafa; }
+        .photo-link { display: inline-block; padding: 4px 8px; background: #e6f7ff; color: #1890ff; border: 1px solid #91d5ff; border-radius: 4px; text-decoration: none; font-size: 12px; margin-right: 4px; margin-bottom: 4px; }
+        .photo-link:hover { background: #1890ff; color: white; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h2 id="welcomeText">调度管理中心</h2>
+        <button class="btn-danger" onclick="logout()">退出系统</button>
+    </div>
+
+    <div class="card">
+        <h3 class="card-title">快速创建调度订单</h3>
+        <div class="dispatch-grid">
+            <input type="text" id="pName" placeholder="乘客姓名 (例如: 张先生)">
+            <input type="text" id="pPhone" placeholder="乘客电话">
+            <input type="text" id="pFrom" placeholder="上车地点">
+            <input type="text" id="pTo" placeholder="下车地点">
+        </div>
+        <div style="text-align: right;">
+            <button class="btn-primary" onclick="createOrder()">立即派发至抢单大厅</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 class="card-title">司机资质审核池 (待处理)</h3>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                <tr>
+                    <th>司机姓名</th>
+                    <th>联系电话</th>
+                    <th>身份证号</th>
+                    <th>驾驶证号</th>
+                    <th>证件照片</th>
+                    <th>申请时间</th>
+                    <th style="width: 150px; text-align:center;">操作</th>
+                </tr>
+                </thead>
+                <tbody id="driverTableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const user = JSON.parse(localStorage.getItem('currentUser'));
+    if (!user || user.type !== 'manager') {
+        window.location.href = '/index.html';
+    } else {
+        document.getElementById('welcomeText').innerText = `管理中心 - ${user.username}`;
+        loadPendingDrivers();
+    }
+
+    async function createOrder() {
+        const pName = document.getElementById('pName').value.trim();
+        const pPhone = document.getElementById('pPhone').value.trim();
+        const pFrom = document.getElementById('pFrom').value.trim();
+        const pTo = document.getElementById('pTo').value.trim();
+
+        if(!pName || !pPhone || !pFrom || !pTo) {
+            return alert("所有订单字段均为必填项！");
+        }
+
+        const payload = { passengerName: pName, passengerPhone: pPhone, pickupLocation: pFrom, dropoffLocation: pTo };
+        const res = await fetch('/api/admin/createOrder', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+
+        if(result.code === 200) {
+            alert("派发成功！订单已进入系统分配池。");
+            document.getElementById('pName').value = '';
+            document.getElementById('pPhone').value = '';
+            document.getElementById('pFrom').value = '';
+            document.getElementById('pTo').value = '';
+        } else {
+            alert("派发失败: " + result.message);
+        }
+    }
+
+    async function loadPendingDrivers() {
+        const res = await fetch('/api/admin/pendingDrivers');
+        const result = await res.json();
+        const tbody = document.getElementById('driverTableBody');
+        tbody.innerHTML = '';
+
+        if (result.data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 30px; color:#999;">目前没有需要审核的司机申请</td></tr>';
+            return;
+        }
+
+        result.data.forEach(driver => {
+            const tr = document.createElement('tr');
+
+            // 处理可能为空的图片路径，防止旧测试数据报错
+            const idPhotoHtml = driver.idCardPhoto ? `<a href="${driver.idCardPhoto}" target="_blank" class="photo-link">看身份证</a>` : `<span style="color:#999;font-size:12px;">未传</span>`;
+            const licensePhotoHtml = driver.licensePhoto ? `<a href="${driver.licensePhoto}" target="_blank" class="photo-link">看驾驶证</a>` : ``;
+
+            tr.innerHTML = `
+                    <td><strong>${driver.name}</strong></td>
+                    <td>${driver.phone}</td>
+                    <td>${driver.idCard}</td>
+                    <td>${driver.licenseNo}</td>
+                    <td>
+                        ${idPhotoHtml}
+                        ${licensePhotoHtml}
+                    </td>
+                    <td style="color:#888; font-size:13px;">${driver.createTime.replace('T', ' ')}</td>
+                    <td style="text-align:center;">
+                        <button class="btn-success" onclick="audit(${driver.driverId}, 1)">通过</button>
+                        <button class="btn-danger" onclick="audit(${driver.driverId}, 3)">驳回</button>
+                    </td>
+                `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function audit(driverId, status) {
+        const confirmMsg = status === 1 ? '确认验证无误并允许该司机入职？' : '确认驳回该司机的认证申请？';
+        if (!confirm(confirmMsg)) return;
+
+        const res = await fetch('/api/admin/auditDriver', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ driverId: driverId, status: status })
+        });
+        const result = await res.json();
+
+        if (result.code === 200) {
+            loadPendingDrivers();
+        } else {
+            alert(result.message);
+        }
+    }
+
+    function logout() {
+        localStorage.removeItem('currentUser');
+        window.location.href = '/index.html';
+    }
+</script>
+</body>
+</html>
