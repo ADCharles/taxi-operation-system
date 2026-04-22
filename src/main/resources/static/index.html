@@ -2,426 +2,104 @@
 <html lang="zh">
 <head>
     <meta charset="UTF-8">
-    <title>出租车管理系统登录页面</title>
+    <title>出租车运营记录系统</title>
     <style>
-        html, body {
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background-color: #f0f2f5; /* 增加一个柔和的背景色 */
-        }
-
-        #init {
-            width: 60%;
-            height: 60%;
-            border: 1px solid gray;
-            border-radius: 50px;
-            overflow: hidden;
-            display: flex;
-            background-color: white;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1); /* 添加阴影提升质感 */
-        }
-
-        .introduction {
-            width: 50%;
-            height: 100%;
-            background-color: #378eed;
-            border-radius: 50px;
-            border: transparent;
-            display: flex;
-            transition: border-radius 0.1s ease-in-out;
-        }
-
-        .into {
-            width: 25%;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            text-align: center;
-            flex-shrink: 0;
-        }
-
-        .into > h1 { margin-top: 25%; font-size: 1.8em;}
-
-        .into > form .tips {
-            text-align: left;
-            width: 90px;
-            font-size: 1.2em;
-            display: inline-block;
-            align-items: center;
-            font-family: '宋体', sans-serif;
-        }
-
-        .into > form .inputBox {
-            width: 55%;
-            height: 30px;
-            margin-bottom: 12px;
-            border-radius: 5px;
-            border: 1px solid gray;
-            font-size: 1em;
-            padding: 4px;
-        }
-
-        .into > form button {
-            width: 100px;
-            height: 40px;
-            margin-top: 15px;
-            border-radius: 8px;
-            border: transparent;
-            background-color: #82bbe3;
-            font-size: 1.2em;
-            font-family: '宋体', sans-serif;
-            cursor: pointer;
-            transition: background-color 0.2s ease;
-        }
-
-        .into > form button:hover { background-color: #67acdf; }
-        .into > form button:active { background-color: #a5c9e3; }
-
-        .subintro {
-            width: 50%;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            text-align: center;
-            align-items: center;
-            gap: 10%;
-        }
-
-        .subintro > p {
-            color: white;
-            font-size: 2em;
-            margin-top: 40%;
-        }
-
-        .subintro > button {
-            width: 100px;
-            height: 40px;
-            background-color: transparent;
-            border: 2px solid white;
-            border-radius: 8px;
-            color: white;
-            font-size: 1.2em;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .subintro > button:hover {
-            background-color: white;
-            color: #a6a6a6;
-        }
-
-        #bigPage {
-            width: 200%;
-            height: 300%;
-            margin-left: -100%;
-            display: flex;
-            flex-direction: column;
-            transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
-        }
-
-        .glbl {
-            width: 100%;
-            height: 33.33%;
-            display: flex;
-        }
-
-        .into > div { width: 100%; flex: 1; }
-        .into > div div {
-            width: 100%;
-            margin-top: 10%;
-            display: flex;
-            text-align: center;
-            align-items: center;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .into > div div button {
-            border: none;
-            color: #378eed;
-            font-size: 1em;
-            background-color: transparent;
-            text-decoration: underline;
-            cursor: pointer;
-        }
-
-        .into.register > form label { width: 100px; }
-        .into.register > h1 { margin-top: 15%; }
-        .into.register > form .inputBox { margin-bottom: 8px; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, "Microsoft YaHei", sans-serif; }
+        body { height: 100vh; display: flex; align-items: center; justify-content: center; background-color: #f0f2f5; }
+        .container { width: 900px; height: 500px; background: #fff; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); display: flex; overflow: hidden; }
+        .form-section { width: 50%; padding: 40px; position: relative; }
+        .form-wrapper { position: absolute; top: 40px; left: 40px; right: 40px; transition: opacity 0.3s ease; }
+        .hidden { opacity: 0; pointer-events: none; z-index: 1; }
+        .active { opacity: 1; pointer-events: all; z-index: 2; }
+        .title { font-size: 22px; font-weight: 600; color: #333; margin-bottom: 24px; }
+        .input-group { margin-bottom: 16px; }
+        .input-group label { display: block; margin-bottom: 6px; color: #555; font-size: 14px; }
+        .input-group input, .input-group select { width: 100%; padding: 10px 12px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 14px; transition: 0.3s; }
+        .input-group input:focus, .input-group select:focus { border-color: #1890ff; outline: none; box-shadow: 0 0 0 2px rgba(24,144,255,0.2); }
+        .btn { width: 100%; padding: 10px; background: #1890ff; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        .btn:hover { background: #40a9ff; }
+        .banner-section { width: 50%; background: #001529; color: white; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; text-align: center; }
+        .banner-section h2 { font-size: 28px; margin-bottom: 16px; font-weight: 500; }
+        .banner-section p { font-size: 14px; color: #8c98a4; margin-bottom: 30px; line-height: 1.6; }
+        .switch-btn { padding: 8px 24px; border: 1px solid #1890ff; color: #1890ff; background: transparent; border-radius: 4px; font-size: 14px; cursor: pointer; transition: 0.3s; }
+        .switch-btn:hover { background: #1890ff; color: white; }
     </style>
 </head>
 <body>
-<div id="init">
-    <div id="bigPage">
-        <div class="glbl">
-            <div id="dregister" class="into register">
-                <h1>欢迎注册司机账号</h1>
-                <form id="drForm">
-                    <label class="tips">用户名：</label>
-                    <input type="text" id="dregName" class="inputBox" required />
-                    <br />
-                    <label class="tips">密码：</label>
-                    <input type="password" id="dregPasswd" class="inputBox" required />
-                    <br />
-                    <label class="tips">确认密码：</label>
-                    <input type="password" id="dregPasswd2" class="inputBox" required />
-                    <br />
-                    <button type="submit">注册</button>
-                </form>
-                <div>
-                    <div>
-                        <button type="button" class="gtMgr">注册管理员账号？</button>
-                        <button type="button" class="gtFin">注册财务账号？</button>
-                    </div>
+<div class="container">
+    <div class="form-section">
+        <div id="loginBox" class="form-wrapper active">
+            <div class="title">系统登录</div>
+            <form id="loginForm">
+                <div class="input-group">
+                    <label>身份</label>
+                    <select id="loginType">
+                        <option value="driver">出租车司机</option>
+                        <option value="manager">调度员 / 管理员</option>
+                        <option value="finance">财务人员</option>
+                    </select>
                 </div>
-            </div>
-            <div class="introduction">
-                <div class="subintro">
-                    <p>已有账号？</p>
-                    <button type="button" class="gtLog">去登录</button>
-                </div>
-                <div class="subintro">
-                    <p>没有账号？</p>
-                    <button type="button" class="gtReg">去注册</button>
-                </div>
-            </div>
-            <div id="dlogin" class="into">
-                <h1>司机入口</h1>
-                <form id="dlForm">
-                    <label class="tips">用户名：</label>
-                    <input type="text" id="duserName" class="inputBox" required />
-                    <br />
-                    <label class="tips">密码：</label>
-                    <input type="password" id="dpassword" class="inputBox" required />
-                    <br />
-                    <button type="submit">登录</button>
-                </form>
-                <div>
-                    <div>
-                        <button type="button" class="gtMgr">我是调度/管理员</button>
-                        <button type="button" class="gtFin">我是财务人员</button>
-                    </div>
-                </div>
-            </div>
+                <div class="input-group"><label>用户名</label><input type="text" id="loginUsername" required></div>
+                <div class="input-group"><label>密码</label><input type="password" id="loginPassword" required></div>
+                <button type="submit" class="btn">登录</button>
+            </form>
         </div>
-
-        <div class="glbl">
-            <div id="mregister" class="into register">
-                <h1>欢迎注册管理员</h1>
-                <form id="mrForm">
-                    <label class="tips">用户名：</label>
-                    <input type="text" id="mregName" class="inputBox" required />
-                    <br />
-                    <label class="tips">密码：</label>
-                    <input type="password" id="mregPasswd" class="inputBox" required />
-                    <br />
-                    <label class="tips">确认密码：</label>
-                    <input type="password" id="mregPasswd2" class="inputBox" required />
-                    <br />
-                    <button type="submit">注册</button>
-                </form>
-                <div>
-                    <div>
-                        <button type="button" class="gtDvr">注册司机账号？</button>
-                        <button type="button" class="gtFin">注册财务账号？</button>
-                    </div>
+        <div id="regBox" class="form-wrapper hidden">
+            <div class="title">账号注册</div>
+            <form id="regForm">
+                <div class="input-group" style="margin-bottom:12px;">
+                    <label>身份</label>
+                    <select id="regType">
+                        <option value="driver">出租车司机</option>
+                        <option value="manager">调度员 / 管理员</option>
+                        <option value="finance">财务人员</option>
+                    </select>
                 </div>
-            </div>
-            <div class="introduction">
-                <div class="subintro">
-                    <p>已有账号？</p>
-                    <button type="button" class="gtLog">去登录</button>
-                </div>
-                <div class="subintro">
-                    <p>没有账号？</p>
-                    <button type="button" class="gtReg">去注册</button>
-                </div>
-            </div>
-            <div id="mlogin" class="into">
-                <h1>调度/管理员入口</h1>
-                <form id="mlForm">
-                    <label class="tips">用户名：</label>
-                    <input type="text" id="muserName" class="inputBox" required />
-                    <br />
-                    <label class="tips">密码：</label>
-                    <input type="password" id="mpassword" class="inputBox" required />
-                    <br />
-                    <button type="submit">登录</button>
-                </form>
-                <div>
-                    <div>
-                        <button type="button" class="gtDvr">我是出租车司机</button>
-                        <button type="button" class="gtFin">我是财务人员</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="glbl">
-            <div id="fregister" class="into register">
-                <h1>欢迎注册财务账号</h1>
-                <form id="frForm">
-                    <label class="tips">用户名：</label>
-                    <input type="text" id="fregName" class="inputBox" required />
-                    <br />
-                    <label class="tips">密码：</label>
-                    <input type="password" id="fregPasswd" class="inputBox" required />
-                    <br />
-                    <label class="tips">确认密码：</label>
-                    <input type="password" id="fregPasswd2" class="inputBox" required />
-                    <br />
-                    <button type="submit">注册</button>
-                </form>
-                <div>
-                    <div>
-                        <button type="button" class="gtDvr">注册司机账号？</button>
-                        <button type="button" class="gtMgr">注册管理员账号？</button>
-                    </div>
-                </div>
-            </div>
-            <div class="introduction">
-                <div class="subintro">
-                    <p>已有账号？</p>
-                    <button type="button" class="gtLog">去登录</button>
-                </div>
-                <div class="subintro">
-                    <p>没有账号？</p>
-                    <button type="button" class="gtReg">去注册</button>
-                </div>
-            </div>
-            <div id="flogin" class="into">
-                <h1>财务人员入口</h1>
-                <form id="flForm">
-                    <label class="tips">用户名：</label>
-                    <input type="text" id="fuserName" class="inputBox" required />
-                    <br />
-                    <label class="tips">密码：</label>
-                    <input type="password" id="fpassword" class="inputBox" required />
-                    <br />
-                    <button type="submit">登录</button>
-                </form>
-                <div>
-                    <div>
-                        <button type="button" class="gtDvr">我是出租车司机</button>
-                        <button type="button" class="gtMgr">我是调度/管理员</button>
-                    </div>
-                </div>
-            </div>
+                <div class="input-group" style="margin-bottom:12px;"><label>用户名</label><input type="text" id="regUsername" required></div>
+                <div class="input-group" style="margin-bottom:12px;"><label>密码 (至少6位)</label><input type="password" id="regPassword" required></div>
+                <div class="input-group" style="margin-bottom:12px;"><label>确认密码</label><input type="password" id="regPassword2" required></div>
+                <button type="submit" class="btn">注册</button>
+            </form>
         </div>
     </div>
+    <div class="banner-section" id="banner">
+        <h2 id="bannerTitle">出租车运营记录系统</h2>
+        <p id="bannerDesc">请登录以访问您的工作台和数据记录。<br>支持多角色并发测试。</p>
+        <button class="switch-btn" id="switchBtn" onclick="toggleMode()">去注册新账号</button>
+    </div>
 </div>
-
 <script>
-    // UI 动画切换逻辑
-    const global = document.getElementById('bigPage');
-    let bigPgX = 0, bigPgY = 0, lx = 0, ly = 0;
-
-    global.addEventListener('transitionstart', e => {
-        if (e.propertyName === 'transform' && bigPgY !== ly) {
-            document.querySelectorAll('.introduction').forEach(elem => elem.style.borderRadius = '0');
-        }
-    });
-
-    global.addEventListener('transitionend', e => {
-        if (e.propertyName === 'transform' && bigPgY !== ly) {
-            document.querySelectorAll('.introduction').forEach(elem => elem.style.borderRadius = '50px');
-        }
-    });
-
-    const updateTransform = () => global.style.transform = `translate(${bigPgX}%, ${bigPgY}%)`;
-
-    document.querySelectorAll('.gtLog').forEach(elem => {
-        elem.addEventListener('click', () => { lx = bigPgX; ly = bigPgY; bigPgX = 0; updateTransform(); });
-    });
-    document.querySelectorAll('.gtReg').forEach(elem => {
-        elem.addEventListener('click', () => { lx = bigPgX; ly = bigPgY; bigPgX = 50; updateTransform(); });
-    });
-    document.querySelectorAll('.gtDvr').forEach(elem => {
-        elem.addEventListener('click', () => { lx = bigPgX; ly = bigPgY; bigPgY = 0; updateTransform(); });
-    });
-    document.querySelectorAll('.gtMgr').forEach(elem => {
-        elem.addEventListener('click', () => { lx = bigPgX; ly = bigPgY; bigPgY = -33.33; updateTransform(); });
-    });
-    document.querySelectorAll('.gtFin').forEach(elem => {
-        elem.addEventListener('click', () => { lx = bigPgX; ly = bigPgY; bigPgY = -66.66; updateTransform(); });
-    });
-
-    // --- 核心业务 API 交互逻辑 ---
-
-    // 统一下发网络请求的方法
+    let isLogin = true;
+    function toggleMode() {
+        isLogin = !isLogin;
+        document.getElementById('loginBox').className = isLogin ? 'form-wrapper active' : 'form-wrapper hidden';
+        document.getElementById('regBox').className = !isLogin ? 'form-wrapper active' : 'form-wrapper hidden';
+        document.getElementById('switchBtn').innerText = isLogin ? "去注册新账号" : "返回登录界面";
+    }
     async function postData(url, data) {
         try {
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data)
-            });
-            return await response.json(); // 解析后端的 Result 对象
-        } catch (error) {
-            alert("网络请求失败，请检查后端是否启动！");
-            console.error(error);
-            return null;
-        }
+            const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+            return await res.json();
+        } catch (e) { alert("网络异常，请检查后端服务"); return null; }
     }
-
-    // 绑定注册事件
-    function bindRegister(formId, nameId, pwdId, pwd2Id, roleType) {
-        document.getElementById(formId).addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const username = document.getElementById(nameId).value.trim();
-            const password = document.getElementById(pwdId).value.trim();
-            const passwordConfirm = document.getElementById(pwd2Id).value.trim();
-
-            if (!username || !password) return alert('请填写完整信息');
-            if (password !== passwordConfirm) return alert('两次输入的密码不一致！');
-            if (password.length < 6) return alert('密码长度不能少于6位');
-
-            const res = await postData('/register', { username, password, passwordConfirm, type: roleType });
-            if (res && res.code === 200) {
-                alert(`${roleType} 角色注册成功！请切换到登录页面进行登录。`);
-                // 自动切回登录页
-                document.querySelector('.gtLog').click();
-            } else if (res) {
-                alert(`注册失败: ${res.message}`);
-            }
-        });
-    }
-
-    // 绑定登录事件
-    function bindLogin(formId, nameId, pwdId, roleType, redirectUrl) {
-        document.getElementById(formId).addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const username = document.getElementById(nameId).value.trim();
-            const password = document.getElementById(pwdId).value.trim();
-
-            if (!username || !password) return alert('请输入用户名和密码');
-
-            const res = await postData('/login', { username, password, type: roleType });
-            if (res && res.code === 200) {
-                // 登录成功，将用户信息存入浏览器本地存储
-                localStorage.setItem('currentUser', JSON.stringify(res.data));
-                alert(`登录成功！欢迎，${res.data.realName}`);
-                // 页面跳转
-                window.location.href = redirectUrl;
-            } else if (res) {
-                alert(`登录失败: ${res.message}`);
-            }
-        });
-    }
-
-    // 初始化所有表单
-    bindRegister('drForm', 'dregName', 'dregPasswd', 'dregPasswd2', 'driver');
-    bindRegister('mrForm', 'mregName', 'mregPasswd', 'mregPasswd2', 'manager');
-    bindRegister('frForm', 'fregName', 'fregPasswd', 'fregPasswd2', 'finance');
-
-    bindLogin('dlForm', 'duserName', 'dpassword', 'driver', '/driver.html');
-    bindLogin('mlForm', 'muserName', 'mpassword', 'manager', '/manager.html');
-    bindLogin('flForm', 'fuserName', 'fpassword', 'finance', '/finance.html');
-
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const type = document.getElementById('loginType').value;
+        const res = await postData('/login', { username: document.getElementById('loginUsername').value, password: document.getElementById('loginPassword').value, type: type });
+        if (res && res.code === 200) {
+            // 【核心修复】以角色名为 Key，实现三个页面互不干扰
+            localStorage.setItem(type + 'User', JSON.stringify(res.data));
+            window.location.href = `/${type}.html`;
+        } else if (res) alert(res.message);
+    });
+    document.getElementById('regForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pwd = document.getElementById('regPassword').value;
+        if (pwd.length < 6) return alert("密码不能少于6位");
+        if (pwd !== document.getElementById('regPassword2').value) return alert("两次密码不一致");
+        const res = await postData('/register', { username: document.getElementById('regUsername').value, password: pwd, passwordConfirm: pwd, type: document.getElementById('regType').value });
+        if (res && res.code === 200) { alert("注册成功，请登录"); toggleMode(); } else if (res) alert(res.message);
+    });
 </script>
 </body>
 </html>

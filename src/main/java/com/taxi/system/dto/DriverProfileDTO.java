@@ -7,7 +7,7 @@ import lombok.Data;
 @Data
 public class DriverProfileDTO {
     @NotNull(message = "用户ID不能为空")
-    private Integer userId; // 关联系统登录账号
+    private Integer userId;
 
     @NotBlank(message = "真实姓名不能为空")
     private String name;
@@ -26,4 +26,14 @@ public class DriverProfileDTO {
 
     @NotBlank(message = "请上传驾驶证照片")
     private String licensePhoto;
+
+    // === 新增：车辆信息 ===
+    @NotBlank(message = "车牌号不能为空")
+    private String plateNo;
+
+    @NotBlank(message = "车型不能为空")
+    private String model;
+
+    @NotBlank(message = "车辆颜色不能为空")
+    private String color;
 }

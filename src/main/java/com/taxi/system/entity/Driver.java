@@ -24,4 +24,5 @@ public class Driver {
     private LocalDateTime createTime;
     private String idCardPhoto;
     private String licensePhoto;
+    private String rejectReason;
 }

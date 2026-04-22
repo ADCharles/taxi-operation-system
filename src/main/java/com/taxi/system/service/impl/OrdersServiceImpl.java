@@ -77,27 +77,26 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
 
 
     // ！！！！！并发控制——————加入 @Transactional 开启事务，配合 FOR UPDATE 形成的并发控制
+    @Autowired
+    private com.taxi.system.mapper.VehicleMapper vehicleMapper; // 确保顶部注入了 VehicleMapper
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void grabOrder(Integer orderId, Integer driverId) {
-        // 1. 获取锁：给这行订单数据上 X锁。此时如果有其他司机并发执行到这里，会被数据库阻塞等待。
         Orders order = this.baseMapper.selectForUpdate(orderId);
+        if (order == null) throw new RuntimeException("订单不存在");
+        if (order.getStatus() != 0) throw new RuntimeException("手慢了，该订单已被其他司机抢走！");
 
-        if (order == null) {
-            throw new RuntimeException("订单不存在");
-        }
+        // 查询该司机的真实车辆
+        com.taxi.system.entity.Vehicle vehicle = vehicleMapper.selectOne(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.taxi.system.entity.Vehicle>()
+                        .eq(com.taxi.system.entity.Vehicle::getDriverId, driverId)
+        );
+        if (vehicle == null) throw new RuntimeException("您当前未绑定有效的运营车辆，无法接单");
 
-        // 2. 检查状态：拿到锁之后，检查订单是否还是待接单状态
-        if (order.getStatus() != 0) {
-            throw new RuntimeException("手慢了，该订单已被其他司机抢走！");
-        }
-
-        // 3. 更改状态为 1-已接单，并绑定司机ID
         order.setStatus(1);
         order.setDriverId(driverId);
-        // 此处为了严谨，应当将司机的 vehicle_id 也查出来赋给订单，这里暂且省略，以抢单逻辑为主
-
+        order.setVehicleId(vehicle.getVehicleId()); // 抢单时真正绑定车辆
         this.updateById(order);
-        // 事务结束，释放 X锁
     }
 }

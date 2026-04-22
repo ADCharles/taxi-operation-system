@@ -38,70 +38,76 @@ public class SettlementServiceImpl extends ServiceImpl<SettlementMapper, Settlem
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void generateMonthlySettlement(LocalDate periodStart, LocalDate periodEnd) {
-        // 为了包含最后一天的全天数据，将结束时间设为那天的 23:59:59
-        LocalDateTime endDateTime = periodEnd.atTime(LocalTime.MAX);
         LocalDateTime startDateTime = periodStart.atStartOfDay();
+        LocalDateTime endDateTime = periodEnd.atTime(LocalTime.MAX);
 
-        // 1. 查询该周期内所有【已完成(status=3)】的订单
-        LambdaQueryWrapper<Orders> orderQuery = new LambdaQueryWrapper<>();
-        orderQuery.eq(Orders::getStatus, 3)
-                .ge(Orders::getEndTime, startDateTime)
-                .le(Orders::getEndTime, endDateTime);
-        List<Orders> completedOrders = ordersMapper.selectList(orderQuery);
+        // 【核心修复1：防重复计算】
+        // 只查询该时间段内、已完成(status=3)、且【没有被写入过 settlement_detail 表】的订单！
+        List<Orders> completedOrders = ordersMapper.selectList(
+                new LambdaQueryWrapper<Orders>()
+                        .eq(Orders::getStatus, 3)
+                        .ge(Orders::getEndTime, startDateTime)
+                        .le(Orders::getEndTime, endDateTime)
+                        .notInSql(Orders::getOrderId, "SELECT order_id FROM settlement_detail") // 绝对杜绝同一个订单被二次结算
+        );
 
         if (completedOrders == null || completedOrders.isEmpty()) {
-            throw new RuntimeException("该周期内没有已完成的订单，无法生成结算单");
+            throw new RuntimeException("该周期内没有未结算的订单（或订单已全部结算完毕），无需重复生成！");
         }
 
-        // 2. 获取当前有效的计费规则，获取司机分成比例 (例如 0.8)
-        PricingRule rule = pricingRuleMapper.selectOne(
-                new LambdaQueryWrapper<PricingRule>().eq(PricingRule::getStatus, 1).last("LIMIT 1")
+        // 获取历史所有的计费规则，按生效时间倒序排好，备用
+        List<PricingRule> allRules = pricingRuleMapper.selectList(
+                new LambdaQueryWrapper<PricingRule>().orderByDesc(PricingRule::getEffectiveDate)
         );
-        if (rule == null) throw new RuntimeException("系统未配置有效的计费规则，无法计算分成");
-        BigDecimal driverRate = rule.getDriverRate();
 
-        // 3. 核心计算：按司机 driverId 将订单分组
-        Map<Integer, List<Orders>> ordersByDriver = completedOrders.stream()
-                .collect(Collectors.groupingBy(Orders::getDriverId));
+        Map<Integer, List<Orders>> ordersByDriver = completedOrders.stream().collect(Collectors.groupingBy(Orders::getDriverId));
 
-        // 4. 遍历每个司机，生成结算主记录和明细
         for (Map.Entry<Integer, List<Orders>> entry : ordersByDriver.entrySet()) {
             Integer driverId = entry.getKey();
+            // 【核心修复2：屏蔽虚拟占位司机】
+            if (driverId == null || driverId == 0) continue;
+
             List<Orders> driverOrders = entry.getValue();
+            BigDecimal totalFare = BigDecimal.ZERO;
+            BigDecimal driverShareTotal = BigDecimal.ZERO;
 
-            // 防重处理：如果该司机在这个周期内已经生成过结算单，则跳过（避免重复结算）
-            LambdaQueryWrapper<Settlement> checkQuery = new LambdaQueryWrapper<>();
-            checkQuery.eq(Settlement::getDriverId, driverId)
-                    .eq(Settlement::getPeriodStart, periodStart)
-                    .eq(Settlement::getPeriodEnd, periodEnd);
-            if (this.count(checkQuery) > 0) continue;
+            for (Orders order : driverOrders) {
+                totalFare = totalFare.add(order.getFare());
 
-            // 计算汇总数据
-            int orderCount = driverOrders.size();
-            BigDecimal totalFare = driverOrders.stream()
-                    .map(Orders::getFare)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add); // 累加该司机所有订单的总金额
+                // 【核心修复3：历史规则回溯】
+                // 找到订单结束那天，系统中处于生效状态的最新那条规则
+                BigDecimal currentDriverRate = new BigDecimal("0.80"); // 默认兜底分成 80%
+                for (PricingRule r : allRules) {
+                    if (!r.getEffectiveDate().isAfter(order.getEndTime().toLocalDate())) {
+                        currentDriverRate = r.getDriverRate();
+                        break;
+                    }
+                }
 
-            BigDecimal driverShare = totalFare.multiply(driverRate).setScale(2, java.math.RoundingMode.HALF_UP);
-            BigDecimal platformShare = totalFare.subtract(driverShare);
+                // 按照订单发生【当时】的分成比例计算这笔订单的利润
+                BigDecimal singleShare = order.getFare().multiply(currentDriverRate).setScale(2, java.math.RoundingMode.HALF_UP);
+                driverShareTotal = driverShareTotal.add(singleShare);
+            }
 
-            // 保存结算单主表
+            BigDecimal platformShareTotal = totalFare.subtract(driverShareTotal);
+
+            // 1. 保存结算单主表
             Settlement settlement = new Settlement();
             settlement.setDriverId(driverId);
             settlement.setPeriodStart(periodStart);
             settlement.setPeriodEnd(periodEnd);
-            settlement.setOrderCount(orderCount);
+            settlement.setOrderCount(driverOrders.size());
             settlement.setTotalFare(totalFare);
-            settlement.setDriverShare(driverShare);
-            settlement.setPlatformShare(platformShare);
-            settlement.setStatus(0); // 0-待确认
+            settlement.setDriverShare(driverShareTotal);
+            settlement.setPlatformShare(platformShareTotal);
+            settlement.setStatus(0);
             settlement.setCreateTime(LocalDateTime.now());
             this.save(settlement);
 
-            // 保存结算明细表
+            // 2. 保存结算明细表
             for (Orders order : driverOrders) {
                 SettlementDetail detail = new SettlementDetail();
-                detail.setSettlementId(settlement.getSettlementId()); // 拿到刚刚插入返回的主键ID
+                detail.setSettlementId(settlement.getSettlementId());
                 detail.setOrderId(order.getOrderId());
                 detail.setOrderTime(order.getEndTime());
                 detail.setOrderFare(order.getFare());

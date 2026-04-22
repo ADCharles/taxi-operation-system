@@ -5,9 +5,13 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.taxi.system.dto.AuditDTO;
 import com.taxi.system.dto.DriverProfileDTO;
 import com.taxi.system.entity.Driver;
+import com.taxi.system.entity.Vehicle;
 import com.taxi.system.mapper.DriverMapper;
+import com.taxi.system.mapper.VehicleMapper;
 import com.taxi.system.service.DriverService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -16,15 +20,21 @@ import java.util.List;
 @Service
 public class DriverServiceImpl extends ServiceImpl<DriverMapper, Driver> implements DriverService {
 
+    @Autowired
+    private VehicleMapper vehicleMapper; // 注入车辆Mapper
+
     @Override
+    @Transactional(rollbackFor = Exception.class) // 开启事务保证一致性
     public void submitProfile(DriverProfileDTO dto) {
         LambdaQueryWrapper<Driver> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Driver::getUserId, dto.getUserId());
         Driver existingDriver = this.getOne(queryWrapper);
 
+        Driver driverToSave;
+
         if (existingDriver != null) {
-            // 如果已经被驳回（状态3），则允许更新信息并重新提交审核
             if (existingDriver.getStatus() == 3) {
+                // 被驳回，重新更新信息
                 existingDriver.setName(dto.getName());
                 existingDriver.setLicenseNo(dto.getLicenseNo());
                 existingDriver.setPhone(dto.getPhone());
@@ -33,55 +43,66 @@ public class DriverServiceImpl extends ServiceImpl<DriverMapper, Driver> impleme
                 existingDriver.setLicensePhoto(dto.getLicensePhoto());
                 existingDriver.setStatus(0); // 重置为待审核
                 this.updateById(existingDriver);
-                return;
+                driverToSave = existingDriver;
             } else {
                 throw new RuntimeException("您已提交过资质认证，当前状态不允许重复提交");
             }
+        } else {
+            // 首次提交
+            driverToSave = new Driver();
+            driverToSave.setUserId(dto.getUserId());
+            driverToSave.setName(dto.getName());
+            driverToSave.setLicenseNo(dto.getLicenseNo());
+            driverToSave.setPhone(dto.getPhone());
+            driverToSave.setIdCard(dto.getIdCard());
+            driverToSave.setIdCardPhoto(dto.getIdCardPhoto());
+            driverToSave.setLicensePhoto(dto.getLicensePhoto());
+            driverToSave.setStatus(0);
+            driverToSave.setCreateTime(LocalDateTime.now());
+            this.save(driverToSave); // MyBatis-Plus 会自动将生成的主键填入 driverToSave.driverId
         }
 
-        // 首次提交
-        Driver driver = new Driver();
-        driver.setUserId(dto.getUserId());
-        driver.setName(dto.getName());
-        driver.setLicenseNo(dto.getLicenseNo());
-        driver.setPhone(dto.getPhone());
-        driver.setIdCard(dto.getIdCard());
-        driver.setIdCardPhoto(dto.getIdCardPhoto());
-        driver.setLicensePhoto(dto.getLicensePhoto());
-        driver.setStatus(0);
-        driver.setCreateTime(LocalDateTime.now());
+        // 处理绑定的车辆信息
+        LambdaQueryWrapper<Vehicle> vQuery = new LambdaQueryWrapper<>();
+        vQuery.eq(Vehicle::getDriverId, driverToSave.getDriverId());
+        Vehicle vehicle = vehicleMapper.selectOne(vQuery);
 
-        this.save(driver);
+        if (vehicle == null) {
+            vehicle = new Vehicle();
+            vehicle.setDriverId(driverToSave.getDriverId());
+            vehicle.setPlateNo(dto.getPlateNo());
+            vehicle.setModel(dto.getModel());
+            vehicle.setColor(dto.getColor());
+            vehicle.setSeatCount(4);
+            vehicle.setStatus(1); // 默认车辆状态良好
+            vehicle.setCreateTime(LocalDateTime.now());
+            vehicleMapper.insert(vehicle);
+        } else {
+            // 如果车辆存在，则更新
+            vehicle.setPlateNo(dto.getPlateNo());
+            vehicle.setModel(dto.getModel());
+            vehicle.setColor(dto.getColor());
+            vehicleMapper.updateById(vehicle);
+        }
     }
 
+    // ... 下方 getPendingDrivers, auditDriver, getDriverByUserId 保持不变 ...
     @Override
     public List<Driver> getPendingDrivers() {
-        // 查询所有状态为 0（待审核）的司机
-        LambdaQueryWrapper<Driver> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(Driver::getStatus, 0);
-        return this.list(queryWrapper);
+        return this.list(new LambdaQueryWrapper<Driver>().eq(Driver::getStatus, 0));
     }
 
     @Override
     public void auditDriver(AuditDTO dto) {
         Driver driver = this.getById(dto.getDriverId());
-        if (driver == null) {
-            throw new RuntimeException("未找到该司机记录");
-        }
-
+        if (driver == null) throw new RuntimeException("未找到该司机记录");
         driver.setStatus(dto.getStatus());
-        // 如果审核通过（状态为1-在职），自动设置入职日期为今天
-        if (dto.getStatus() == 1) {
-            driver.setHireDate(LocalDate.now());
-        }
-
+        if (dto.getStatus() == 1) driver.setHireDate(LocalDate.now());
         this.updateById(driver);
     }
 
     @Override
     public Driver getDriverByUserId(Integer userId) {
-        LambdaQueryWrapper<Driver> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(Driver::getUserId, userId);
-        return this.getOne(queryWrapper);
+        return this.getOne(new LambdaQueryWrapper<Driver>().eq(Driver::getUserId, userId));
     }
 }
