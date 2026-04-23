@@ -41,6 +41,22 @@ public class BusinessController {
         return Result.success("资料提交成功，请等待管理员审核");
     }
 
+    // 新增：司机端取消订单
+    @PostMapping("/driver/cancelOrder")
+    public Result<String> cancelOrder(Integer orderId, String reason) {
+        com.taxi.system.entity.Orders order = ordersService.getById(orderId);
+        if (order == null) return Result.error("订单不存在");
+
+        order.setStatus(4); // 4-代表已取消
+        order.setRemark("【司机主动取消】原因：" + reason);
+        order.setEndTime(java.time.LocalDateTime.now());
+        ordersService.updateById(order);
+
+        return Result.success("订单已成功取消！");
+    }
+
+
+
     //  查询司机自己的档案状态
     @GetMapping("/driver/myProfile")
     public Result<Driver> getMyProfile(@RequestParam Integer userId) {
@@ -220,19 +236,20 @@ public class BusinessController {
 
     // 4 司机查询历史已完成订单
     @GetMapping("/driver/historyOrders")
-    public Result<List<Orders>> getHistoryOrders(@RequestParam Integer userId) {
-        Driver driver = driverService.getDriverByUserId(userId);
+    public Result<List<com.taxi.system.entity.Orders>> getHistoryOrders(@RequestParam Integer userId) {
+        com.taxi.system.entity.Driver driver = driverService.getDriverByUserId(userId);
         if (driver == null) return Result.success(new java.util.ArrayList<>());
 
-        // 复用 orders 表，查询当前司机、且状态为3（已完成）的订单，按时间倒序
-        com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Orders> query =
+        // 核心修复：查询状态为 3(已完成) 和 4(已取消) 的所有历史订单
+        com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.taxi.system.entity.Orders> query =
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
-        query.eq(Orders::getDriverId, driver.getDriverId())
-                .eq(Orders::getStatus, 3)
-                .orderByDesc(Orders::getCreateTime);
+        query.eq(com.taxi.system.entity.Orders::getDriverId, driver.getDriverId())
+                .in(com.taxi.system.entity.Orders::getStatus, 3, 4)
+                .orderByDesc(com.taxi.system.entity.Orders::getCreateTime);
 
         return Result.success(ordersService.list(query));
     }
+
 
     //  管理员：绑定司机与车辆
     @PostMapping("/admin/bindVehicle")
