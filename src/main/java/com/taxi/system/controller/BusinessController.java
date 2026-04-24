@@ -34,6 +34,46 @@ public class BusinessController {
 
     // ========== 司机端接口 ==========
 
+    // 1. 司机端：查询自己的所有结算单
+    @GetMapping("/driver/mySettlements")
+    public Result<List<com.taxi.system.entity.Settlement>> getMySettlements(Integer driverId) {
+        return Result.success(settlementService.list(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.taxi.system.entity.Settlement>()
+                        .eq(com.taxi.system.entity.Settlement::getDriverId, driverId)
+                        .orderByDesc(com.taxi.system.entity.Settlement::getCreateTime)
+        ));
+    }
+
+    // 2. 司机端：确认结算单无误
+    @PostMapping("/driver/confirmSettlement")
+    public Result<String> driverConfirmSettlement(Integer settlementId) {
+        com.taxi.system.entity.Settlement s = settlementService.getById(settlementId);
+        if(s != null && (s.getStatus() == 0 || s.getStatus() == 5)) {
+            s.setStatus(1); // 1-司机已确认
+            settlementService.updateById(s);
+            return Result.success("账单确认成功，已提交财务等待打款");
+        }
+        return Result.error("单据状态异常");
+    }
+
+    // 3. 司机端：对结算单提出异议
+    @PostMapping("/driver/disputeSettlement")
+    public Result<String> driverDisputeSettlement(Integer settlementId, String reason) {
+        com.taxi.system.entity.Settlement s = settlementService.getById(settlementId);
+        if(s != null && s.getStatus() == 0) {
+            s.setStatus(3); // 3-异议中
+            settlementService.updateById(s);
+
+            com.taxi.system.entity.Driver driver = driverService.getById(s.getDriverId());
+            if(driver != null) {
+                driver.setRejectReason(reason); // 复用字段写入最新诉求
+                driverService.updateById(driver);
+            }
+            return Result.success("异议已提交给财务，请等待核查");
+        }
+        return Result.error("单据状态异常");
+    }
+
     //  司机提交认证资料
     @PostMapping("/driver/submitProfile")
     public Result<String> submitProfile(@Validated @RequestBody DriverProfileDTO dto) {
@@ -117,10 +157,16 @@ public class BusinessController {
                             .in(com.taxi.system.entity.Orders::getStatus, 1, 2)
             );
             if (activeOrders > 0) return Result.error("该司机有未完结的订单，禁止进行离职/开除操作！");
+
+            long unsettledCount = settlementService.count(
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.taxi.system.entity.Settlement>()
+                            .eq(com.taxi.system.entity.Settlement::getDriverId, driverId)
+                            .in(com.taxi.system.entity.Settlement::getStatus, 0, 3)
+            );
+            if (unsettledCount > 0) return Result.error("该司机存在未结清或有异议的财务账单，禁止强制开除/批准离职！");
         }
 
         driver.setStatus(status);
-        // 如果是驳回操作，记录原因；如果是通过，清空历史原因
         if (status == 3 && reason != null) {
             driver.setRejectReason(reason);
         } else if (status == 1) {
@@ -172,23 +218,77 @@ public class BusinessController {
 
     //  管理员对订单进行异常标记 (如绕路扣款说明)
     @PostMapping("/admin/markAbnormal")
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public Result<String> markAbnormal(Integer orderId, String remark, java.math.BigDecimal deduction) {
-        Orders order = ordersService.getById(orderId);
+        com.taxi.system.entity.Orders order = ordersService.getById(orderId);
         if (order == null) return Result.error("订单不存在");
 
-        order.setRemark("【异常违规】" + remark + " (扣款: " + deduction + "元)");
+        String extraMsg = "";
+        // 风控检查：该订单是否已被圈入结算单？
+        com.taxi.system.entity.SettlementDetail detail = settlementDetailMapper.selectOne(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.taxi.system.entity.SettlementDetail>()
+                        .eq(com.taxi.system.entity.SettlementDetail::getOrderId, orderId).last("LIMIT 1")
+        );
 
-        // 重新计算车费（不能扣成负数）
-        if (deduction != null && order.getFare() != null) {
-            java.math.BigDecimal newFare = order.getFare().subtract(deduction);
-            if (newFare.compareTo(java.math.BigDecimal.ZERO) < 0) {
-                newFare = java.math.BigDecimal.ZERO;
+        if (detail != null) {
+            com.taxi.system.entity.Settlement s = settlementService.getById(detail.getSettlementId());
+            if (s.getStatus() == 1 || s.getStatus() == 2) {
+                return Result.error("绝密风控拦截：该订单的财务账单已出款或结清，绝对禁止修改！");
             }
-            order.setFare(newFare);
+            // 如果账单还在【待确认/异议中】，允许修改，但原账单数据已失效，必须销毁！
+            settlementDetailMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.taxi.system.entity.SettlementDetail>().eq(com.taxi.system.entity.SettlementDetail::getSettlementId, s.getSettlementId()));
+            settlementService.removeById(s.getSettlementId());
+            extraMsg = "（触发联动：原争议结算单已被系统强制销毁，请通知财务重新生成最新账单）";
         }
 
+        // 修改金额逻辑 (deduction 为正数是扣款，负数是加钱补偿)
+        String actionType = deduction.compareTo(java.math.BigDecimal.ZERO) < 0 ? "补偿加钱" : "违规扣款";
+        order.setRemark("【调度修正】" + remark + " (" + actionType + ": " + deduction.abs() + "元)");
+
+        if (order.getFare() != null) {
+            java.math.BigDecimal newFare = order.getFare().subtract(deduction);
+            if (newFare.compareTo(java.math.BigDecimal.ZERO) < 0) newFare = java.math.BigDecimal.ZERO;
+            order.setFare(newFare);
+        }
         ordersService.updateById(order);
-        return Result.success("异常说明已下发，并成功执行扣款");
+        return Result.success("订单金额修正成功！" + extraMsg);
+    }
+    // 司机主动撤销离职申请
+    @PostMapping("/driver/revokeResign")
+    public Result<String> revokeResign(Integer driverId) {
+        com.taxi.system.entity.Driver driver = driverService.getById(driverId);
+        if (driver != null && driver.getStatus() == 4) {
+            driver.setStatus(1); // 恢复为正常在岗
+            driverService.updateById(driver);
+            return Result.success("已成功撤销离职申请，恢复在岗状态");
+        }
+        return Result.error("当前状态无法撤销离职");
+    }
+
+    // 财务宏观月度对账数据统计
+    @GetMapping("/finance/monthlyStats")
+    public Result<java.util.Map<String, Object>> getMonthlyStats(String startDate, String endDate) {
+        java.time.LocalDate start = java.time.LocalDate.parse(startDate);
+        java.time.LocalDate end = java.time.LocalDate.parse(endDate);
+
+        List<com.taxi.system.entity.Settlement> list = settlementService.list(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.taxi.system.entity.Settlement>()
+                        .ge(com.taxi.system.entity.Settlement::getPeriodStart, start)
+                        .le(com.taxi.system.entity.Settlement::getPeriodEnd, end)
+        );
+
+        int totalOrders = list.stream().mapToInt(com.taxi.system.entity.Settlement::getOrderCount).sum();
+        java.math.BigDecimal totalFare = list.stream().map(com.taxi.system.entity.Settlement::getTotalFare).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        java.math.BigDecimal driverShare = list.stream().map(com.taxi.system.entity.Settlement::getDriverShare).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        java.math.BigDecimal platformShare = list.stream().map(com.taxi.system.entity.Settlement::getPlatformShare).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+
+        java.util.Map<String, Object> map = new java.util.HashMap<>();
+        map.put("totalOrders", totalOrders);
+        map.put("totalFare", totalFare);
+        map.put("driverShare", driverShare);
+        map.put("platformShare", platformShare);
+
+        return Result.success(map);
     }
 
     //  获取所有车辆信息
@@ -200,6 +300,38 @@ public class BusinessController {
 
 
     // ========== 订单管理模块 ==========
+
+
+
+    @GetMapping("/finance/getDisputeReason")
+    public Result<java.util.Map<String, String>> getDisputeReason(Integer driverId) {
+        java.util.Map<String, String> resultMap = new java.util.HashMap<>();
+
+        if (driverId == null) {
+            resultMap.put("reason", "未接收到司机ID参数");
+            return Result.success(resultMap);
+        }
+
+        com.taxi.system.entity.Driver driver = driverService.getById(driverId);
+        if (driver != null && driver.getRejectReason() != null && !driver.getRejectReason().trim().isEmpty()) {
+            resultMap.put("reason", driver.getRejectReason());
+        } else {
+            resultMap.put("reason", "司机未填写详细说明或数据库读取为空");
+        }
+
+        return Result.success(resultMap);
+    }
+
+    @PostMapping("/finance/rejectDispute")
+    public Result<String> rejectDispute(Integer settlementId) {
+        com.taxi.system.entity.Settlement s = settlementService.getById(settlementId);
+        if (s != null && s.getStatus() == 3) {
+            s.setStatus(5); // 5-申诉驳回
+            settlementService.updateById(s);
+            return Result.success("已拒绝反驳！账单已锁定，将强制要求司机确认。");
+        }
+        return Result.error("账单状态异常");
+    }
 
     //  调度员创建新订单
     @PostMapping("/admin/createOrder")
@@ -250,6 +382,41 @@ public class BusinessController {
         return Result.success(ordersService.list(query));
     }
 
+    @PostMapping("/finance/agreeDispute")
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
+    public Result<String> agreeDispute(Integer settlementId) {
+        com.taxi.system.entity.Settlement s = settlementService.getById(settlementId);
+        if (s != null && s.getStatus() == 3) {
+            com.taxi.system.entity.Driver driver = driverService.getById(s.getDriverId());
+            String reason = (driver != null && driver.getRejectReason() != null) ? driver.getRejectReason() : "无明确说明";
+
+            List<com.taxi.system.entity.SettlementDetail> details = settlementDetailMapper.selectList(
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.taxi.system.entity.SettlementDetail>()
+                            .eq(com.taxi.system.entity.SettlementDetail::getSettlementId, settlementId)
+            );
+            for(com.taxi.system.entity.SettlementDetail detail : details) {
+                com.taxi.system.entity.Orders order = ordersService.getById(detail.getOrderId());
+                if (order != null) {
+                    // 【核心修复】：直接覆盖！不要再拼接 oldRemark，保证调度端只看到最干净的当前申诉！
+                    order.setRemark("【财务打回】司机申诉：" + reason);
+                    ordersService.updateById(order);
+                }
+            }
+
+            // 销毁结算单，释放订单
+            settlementDetailMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.taxi.system.entity.SettlementDetail>().eq(com.taxi.system.entity.SettlementDetail::getSettlementId, settlementId));
+            settlementService.removeById(settlementId);
+
+            // 清理掉司机的申诉理由，避免下次干扰
+            if (driver != null) {
+                driver.setRejectReason("");
+                driverService.updateById(driver);
+            }
+
+            return Result.success("已同意反驳！原争议账单已销毁，订单已打回给调度端重新审核。");
+        }
+        return Result.error("账单状态异常");
+    }
 
     //  管理员：绑定司机与车辆
     @PostMapping("/admin/bindVehicle")
@@ -346,13 +513,21 @@ public class BusinessController {
         com.taxi.system.entity.Driver driver = driverService.getById(driverId);
         if (driver == null) return Result.error("司机不存在");
 
-        // 校验是否有未完成订单
+        // 风控1：校验是否有未完成订单
         long activeOrders = ordersMapper.selectCount(
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.taxi.system.entity.Orders>()
                         .eq(com.taxi.system.entity.Orders::getDriverId, driverId)
                         .in(com.taxi.system.entity.Orders::getStatus, 1, 2)
         );
         if (activeOrders > 0) return Result.error("您有未完成的订单，无法申请离职");
+
+        // 风控2：校验是否有未结清的财务账单 (0-待确认/待打款, 3-异议中)
+        long unsettledCount = settlementService.count(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.taxi.system.entity.Settlement>()
+                        .eq(com.taxi.system.entity.Settlement::getDriverId, driverId)
+                        .in(com.taxi.system.entity.Settlement::getStatus, 0, 3)
+        );
+        if (unsettledCount > 0) return Result.error("您存在未结清或有异议的财务账单，请等待财务处理完毕后再申请离职");
 
         driver.setStatus(4); // 4代表“申请离职中”
         driverService.updateById(driver);
@@ -390,15 +565,15 @@ public class BusinessController {
     private com.taxi.system.mapper.SettlementDetailMapper settlementDetailMapper;
 
     // 新增：财务确认单条结算单（打款）
-    @PostMapping("/finance/confirmSettlement")
-    public Result<String> confirmSettlement(Integer settlementId) {
+    @PostMapping("/finance/paySettlement")
+    public Result<String> paySettlement(Integer settlementId) {
         com.taxi.system.entity.Settlement s = settlementService.getById(settlementId);
-        if(s != null) {
-            s.setStatus(1); // 1-已确认
+        if(s != null && s.getStatus() == 1) {
+            s.setStatus(2); // 2-资金结清
             settlementService.updateById(s);
-            return Result.success("该结算单已成功确认打款！");
+            return Result.success("系统状态已更新为：已结清");
         }
-        return Result.error("未找到单据");
+        return Result.error("打款失败");
     }
 
     // 新增：查看结算单包含的订单明细
@@ -419,6 +594,8 @@ public class BusinessController {
         ));
     }
 
+
+
     // 新增：发布新计费规则 (自动停用旧规则)
     @PostMapping("/finance/addPricingRule")
     @org.springframework.transaction.annotation.Transactional
@@ -437,11 +614,26 @@ public class BusinessController {
     }
 
     @GetMapping("/admin/allOrders")
-    public Result<List<com.taxi.system.entity.Orders>> getAllOrders() {
-        return Result.success(ordersMapper.selectList(
+    public Result<List<java.util.Map<String, Object>>> getAllOrders() {
+        List<com.taxi.system.entity.Orders> orders = ordersMapper.selectList(
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.taxi.system.entity.Orders>()
                         .orderByDesc(com.taxi.system.entity.Orders::getCreateTime)
-        ));
+        );
+
+        List<java.util.Map<String, Object>> result = new java.util.ArrayList<>();
+        for(com.taxi.system.entity.Orders o : orders) {
+            java.util.Map<String, Object> map = new java.util.HashMap<>();
+            map.put("order", o);
+
+            // 查询该订单是否在结算明细表中
+            long count = settlementDetailMapper.selectCount(
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.taxi.system.entity.SettlementDetail>()
+                            .eq(com.taxi.system.entity.SettlementDetail::getOrderId, o.getOrderId())
+            );
+            map.put("isSettled", count > 0);
+            result.add(map);
+        }
+        return Result.success(result);
     }
 
     @PostMapping("/finance/updatePricingRule")

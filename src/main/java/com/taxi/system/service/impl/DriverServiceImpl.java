@@ -33,8 +33,7 @@ public class DriverServiceImpl extends ServiceImpl<DriverMapper, Driver> impleme
         Driver driverToSave;
 
         if (existingDriver != null) {
-            if (existingDriver.getStatus() == 3) {
-                // 被驳回，重新更新信息
+            if (existingDriver.getStatus() == 3 || existingDriver.getStatus() == 2) {
                 existingDriver.setName(dto.getName());
                 existingDriver.setLicenseNo(dto.getLicenseNo());
                 existingDriver.setPhone(dto.getPhone());
@@ -42,10 +41,11 @@ public class DriverServiceImpl extends ServiceImpl<DriverMapper, Driver> impleme
                 existingDriver.setIdCardPhoto(dto.getIdCardPhoto());
                 existingDriver.setLicensePhoto(dto.getLicensePhoto());
                 existingDriver.setStatus(0); // 重置为待审核
+                existingDriver.setRejectReason(""); // 清空历史驳回理由
                 this.updateById(existingDriver);
                 driverToSave = existingDriver;
             } else {
-                throw new RuntimeException("您已提交过资质认证，当前状态不允许重复提交");
+                throw new RuntimeException("您当前的在职状态不允许重复提交应聘申请");
             }
         } else {
             // 首次提交

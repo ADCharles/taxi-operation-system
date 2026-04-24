@@ -2,36 +2,42 @@
 <html lang="zh">
 <head>
     <meta charset="UTF-8">
-    <title>司机工作台 - 出租车运营记录系统</title>
+    <title>司机工作台 - 出租车运营系统</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, "Microsoft YaHei", sans-serif; }
         body { display: flex; height: 100vh; background-color: #f0f2f5; color: #333; font-size: 16px; }
-        .sidebar { width: 250px; background-color: #001529; color: #a6adb4; display: flex; flex-direction: column; }
-        .logo { height: 70px; line-height: 70px; text-align: center; font-size: 20px; font-weight: bold; background-color: #002140; color: #fff; }
+        .sidebar { width: 240px; background-color: #001529; color: #fff; display: flex; flex-direction: column; }
+        .logo { height: 70px; line-height: 70px; text-align: center; font-size: 20px; font-weight: bold; background-color: #002140; }
         .nav { list-style: none; padding-top: 15px; }
-        .nav li { padding: 20px 25px; cursor: pointer; transition: 0.3s; font-size: 16px; border-left: 4px solid transparent; }
-        .nav li:hover { background-color: #2F4056; color: #fff; }
-        .nav li.active { background-color: #1890ff; color: #fff; border-left-color: #fff; }
+        .nav li { padding: 20px 24px; cursor: pointer; transition: 0.3s; font-size: 17px; border-left: 4px solid transparent; }
+        .nav li:hover { background-color: #1890ff; }
+        .nav li.active { background-color: #1890ff; border-left-color: #fff; }
         .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-        .header { height: 70px; background-color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; padding: 0 30px; z-index: 10; }
+        .header { height: 70px; background-color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; padding: 0 30px; z-index: 10; }
+        .btn-logout { background-color: #ff4d4f; color: white; padding: 10px 24px; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; transition: 0.3s; font-weight: 500; }
+        .btn-logout:hover { background-color: #ff7875; }
         .content { flex: 1; padding: 30px; overflow-y: auto; }
         .tab-content { display: none; }
         .tab-content.active { display: block; }
         .card { background: #fff; border-radius: 8px; padding: 30px; margin-bottom: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
-        .card-title { font-size: 20px; font-weight: 600; padding-bottom: 20px; border-bottom: 1px solid #f0f0f0; margin-bottom: 25px; color: #333; }
-        input, select { width: 100%; padding: 12px 15px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 16px; outline: none; }
-        input:focus, select:focus { border-color: #1890ff; }
+        .card-title { font-size: 20px; font-weight: 600; padding-bottom: 20px; border-bottom: 1px solid #f0f0f0; margin-bottom: 25px; color: #000; }
+        input, select { width: 100%; padding: 12px 15px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 16px; outline: none;}
+        input:focus { border-color: #1890ff; }
         .btn { padding: 12px 24px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; transition: 0.3s; font-weight: 500; }
         .btn-primary { background-color: #1890ff; color: white; }
         .btn-danger { background-color: #ff4d4f; color: white; }
         .btn-warning { background-color: #faad14; color: white; }
+        .btn-success { background-color: #52c41a; color: white; }
         .btn-default { background-color: #f0f0f0; color: #333; }
         .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
         .info-item { background: #fafafa; padding: 20px; border: 1px solid #f0f0f0; border-radius: 6px; }
         .info-item label { color: #888; display: block; margin-bottom: 8px; font-size: 14px; }
         .info-item span { font-size: 18px; font-weight: bold; color: #333; }
         .order-item { border: 1px solid #f0f0f0; padding: 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; border-radius: 8px; }
-        .alert { padding: 20px; margin-bottom: 30px; border-radius: 6px; font-size: 16px; border: 1px solid #91d5ff; background: #e6f7ff; color: #0050b3; }
+        .alert { padding: 20px; margin-bottom: 30px; border-radius: 6px; font-size: 16px; border: 1px solid transparent; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 16px; }
+        th, td { padding: 18px 15px; border-bottom: 1px solid #f0f0f0; }
+        th { background-color: #fafafa; font-weight: 600; color: #555; }
     </style>
 </head>
 <body>
@@ -41,7 +47,8 @@
         <li id="nav1" class="active" onclick="switchTab(1)">个人档案中心</li>
         <li id="nav2" onclick="switchTab(2)">接单大厅</li>
         <li id="nav3" onclick="switchTab(3)">当前行程管控</li>
-        <li id="nav4" onclick="switchTab(4)">历史总台账</li>
+        <li id="nav4" onclick="switchTab(4)">财务账单核对</li>
+        <li id="nav5" onclick="switchTab(5)">历史总台账</li>
     </ul>
 </div>
 <div class="main">
@@ -49,18 +56,14 @@
         <div id="pageTitle" style="font-size: 22px; font-weight: 600;">个人档案中心</div>
         <div>
             <span id="welcomeText" style="margin-right: 20px; font-weight: 500;"></span>
-            <button class="btn btn-danger" onclick="logout()">退出系统</button>
+            <button class="btn-logout" onclick="logout()">退出系统</button>
         </div>
     </div>
     <div class="content">
-
         <div id="tab1" class="tab-content active">
             <div id="statusContainer"></div>
             <div class="card" id="profileDisplay" style="display: none;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-                    <span style="font-size: 20px; font-weight: bold;">司机实名信息</span>
-                    <button class="btn btn-warning" onclick="applyResign()">申请离职</button>
-                </div>
+                <div class="card-title">司机实名信息</div>
                 <div class="info-grid" id="profileGrid"></div>
             </div>
             <div class="card" id="vehicleDisplay" style="display: none;">
@@ -74,9 +77,9 @@
                     <div><label style="display:block; margin-bottom:8px;">联系电话</label><input type="text" id="phone"></div>
                     <div><label style="display:block; margin-bottom:8px;">身份证号</label><input type="text" id="idCard"></div>
                     <div><label style="display:block; margin-bottom:8px;">驾驶证号</label><input type="text" id="licenseNo"></div>
-                    <div><label style="display:block; margin-bottom:8px;">车辆牌照</label><input type="text" id="plateNo" placeholder="如：京A88888"></div>
-                    <div><label style="display:block; margin-bottom:8px;">车辆型号</label><input type="text" id="model" placeholder="如：比亚迪"></div>
-                    <div><label style="display:block; margin-bottom:8px;">车辆颜色</label><input type="text" id="color" placeholder="如：白色"></div>
+                    <div><label style="display:block; margin-bottom:8px;">车辆牌照</label><input type="text" id="plateNo"></div>
+                    <div><label style="display:block; margin-bottom:8px;">车辆型号</label><input type="text" id="model"></div>
+                    <div><label style="display:block; margin-bottom:8px;">车辆颜色</label><input type="text" id="color"></div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;">
                     <div style="padding:20px; border:1px dashed #ccc; text-align:center;">
@@ -102,25 +105,21 @@
 
         <div id="tab3" class="tab-content">
             <div class="card" id="noActiveOrder" style="display:block; text-align:center; padding:80px 0; color:#999;">
-                <div style="font-size: 24px; margin-bottom: 10px;">☕</div>
                 当前暂无正在执行的行程任务
             </div>
-
             <div class="card" id="activeOrderPanel" style="display:none; background: #e6f7ff; border: 1px solid #91d5ff;">
                 <div class="card-title" style="color: #0050b3; border-bottom-color:#91d5ff;">当前执行中的订单任务</div>
                 <div style="background: #fff; padding: 25px; border-radius: 6px; margin-bottom: 25px; box-shadow: 0 2px 8px rgba(0,0,0,0.02);">
                     <p id="activeOrderRoute" style="font-size: 20px; font-weight: bold; margin-bottom: 15px;"></p>
                     <p id="activeOrderStatusTxt" style="font-size: 16px; color: #1890ff; font-weight: 500;"></p>
                 </div>
-
                 <div id="manualInput" style="display: none; background: white; padding: 25px; border-radius: 6px; margin-bottom: 25px;">
                     <p style="color:#ff4d4f; font-weight:bold; margin-bottom:20px; font-size: 18px;">系统提示：到达目的地！请录入计费参数完成结算：</p>
                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:30px;">
                         <div><label style="display:block; margin-bottom:8px; font-weight:500;">实际计费里程 (km)</label><input type="number" id="realDistance" step="0.1"></div>
-                        <div><label style="display:block; margin-bottom:8px;">实际行程时长 (分钟)</label><input type="number" id="realDuration"></div>
+                        <div><label style="display:block; margin-bottom:8px; font-weight:500;">实际行程时长 (分钟)</label><input type="number" id="realDuration"></div>
                     </div>
                 </div>
-
                 <div style="text-align: right; border-top: 1px dashed #91d5ff; padding-top: 25px;">
                     <button class="btn btn-default" style="border: 1px solid #d9d9d9;" onclick="reportIssue()">车辆故障/异常上报</button>
                     <button class="btn btn-danger" style="margin-left: 10px;" onclick="cancelTrip()">取消该笔订单</button>
@@ -131,11 +130,17 @@
 
         <div id="tab4" class="tab-content">
             <div class="card">
-                <div class="card-title">历史全量行程台账</div>
-                <div id="historyList"></div>
+                <div class="card-title">待确认与已结清账单明细</div>
+                <table>
+                    <thead><tr><th>结算单号</th><th>核算周期</th><th>应收金额</th><th>当前状态</th><th>操作</th></tr></thead>
+                    <tbody id="mySettList"></tbody>
+                </table>
             </div>
         </div>
 
+        <div id="tab5" class="tab-content">
+            <div class="card"><div class="card-title">历史全量行程台账</div><div id="historyList"></div></div>
+        </div>
     </div>
 </div>
 
@@ -147,14 +152,16 @@
     else { document.getElementById('welcomeText').innerText = `你好，${user.username}`; initSystem(); }
 
     function switchTab(index) {
+        sessionStorage.setItem('driverTab', index);
         document.querySelectorAll('.nav li').forEach(li => li.classList.remove('active'));
         document.getElementById('nav'+index).classList.add('active');
         document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
         document.getElementById('tab'+index).classList.add('active');
-        const titles = {1: '个人档案中心', 2: '接单大厅', 3: '当前行程管控', 4: '历史总台账'};
+        const titles = {1: '个人档案中心', 2: '接单大厅', 3: '当前行程管控', 4: '财务账单核对', 5: '历史总台账'};
         document.getElementById('pageTitle').innerText = titles[index];
         if(index === 2) loadPendingOrders();
-        if(index === 4) loadHistoryOrders();
+        if(index === 4) loadMySettlements();
+        if(index === 5) loadHistoryOrders();
     }
 
     async function initSystem() {
@@ -163,183 +170,167 @@
         const sc = document.getElementById('statusContainer');
         const form = document.getElementById('certificationForm');
 
-        if (!data || data.status === 3) {
-            sc.innerHTML = `<div class="alert" style="background:#fff2f0; color:#cf1322; border-color:#ffccc7;">${!data ? '请先提交资质认证材料，包括车辆信息。' : '审核被驳回！管理员批注：'+(data.rejectReason||'无')+'。请修正下方材料后重新提交。'}</div>`;
+        if (!data || data.status === 3 || data.status === 2) {
+            if (!data) sc.innerHTML = `<div class="alert" style="background:#e6f7ff; color:#0050b3; border-color:#91d5ff;">请先提交资质认证材料。</div>`;
+            else if (data.status === 3) sc.innerHTML = `<div class="alert" style="background:#fff2f0; color:#cf1322; border-color:#ffccc7;"><b>审核被驳回！</b><br>原因：${data.rejectReason||'无'}<br>请修正重新提交。</div>`;
+            else if (data.status === 2) sc.innerHTML = `<div class="alert" style="background:#f5f5f5; color:#555; border-color:#d9d9d9;"><b>您已离职</b><br>若需重新上岗，请重新提交材料。</div>`;
             form.style.display = 'block';
             if(data) {
                 document.getElementById('driverName').value = data.name; document.getElementById('phone').value = data.phone;
                 document.getElementById('idCard').value = data.idCard; document.getElementById('licenseNo').value = data.licenseNo;
             }
         } else if (data.status === 0) {
-            sc.innerHTML = `<div class="alert">材料审核中，请耐心等待调度中心通过。</div>`;
+            sc.innerHTML = `<div class="alert" style="background:#fffbe6; color:#faad14; border-color:#ffe58f;">材料审核中，请等待。</div>`;
         } else if (data.status === 1 || data.status === 4) {
             document.getElementById('profileDisplay').style.display = 'block';
-
+            let resignBtnHtml = '';
+            if (data.status === 4) {
+                sc.innerHTML = `<div class="alert" style="background:#fffbe6; color:#faad14; border-color:#ffe58f;">离职申请处理中，不可接单。</div>`;
+                resignBtnHtml = `<button class="btn btn-primary" onclick="revokeResign()">撤销离职申请</button>`;
+            } else {
+                resignBtnHtml = `<button class="btn btn-warning" onclick="applyResign()">申请离职</button>`;
+            }
             const mName = data.name;
             const mPhone = data.phone ? data.phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2') : '未填写';
             const mId = data.idCard ? data.idCard.replace(/(\d{4})\d{10}(\w{4})/, '$1**********$2') : '未填写';
             const mLic = data.licenseNo ? data.licenseNo.replace(/(.{2}).*(.{2})/, '$1********$2') : '未填写';
-            document.getElementById('profileGrid').innerHTML = `<div class="info-item"><label>真实姓名</label><span>${mName}</span></div><div class="info-item"><label>联系电话</label><span>${mPhone}</span></div><div class="info-item"><label>证件号码</label><span>${mId}</span></div><div class="info-item"><label>档案编号</label><span>${mLic}</span></div>`;
+            document.getElementById('profileGrid').innerHTML = `<div style="grid-column: span 2; text-align:right;">${resignBtnHtml}</div><div class="info-item"><label>真实姓名</label><span>${mName}</span></div><div class="info-item"><label>联系电话</label><span>${mPhone}</span></div><div class="info-item"><label>证件号码</label><span>${mId}</span></div><div class="info-item"><label>档案编号</label><span>${mLic}</span></div>`;
+            loadMyVehicle(data.driverId); checkActiveOrder(data.driverId);
+        }
+    }
 
-            loadMyVehicle(data.driverId);
-            checkActiveOrder(data.driverId); // 全局检查订单状态
+    async function revokeResign() {
+        if(confirm("确定撤销离职申请？")) {
+            const fd = new FormData(); fd.append('driverId', user.userId);
+            await fetch('/api/driver/revokeResign', {method: 'POST', body: fd}); location.reload();
+        }
+    }
+    async function applyResign() {
+        if(confirm("必须保证名下无任何未完成订单且无未结清单据方可离职。确认申请？")) {
+            const res = await fetch(`/api/driver/applyResign?driverId=${user.userId}`, {method:'POST'});
+            alert((await res.json()).message); location.reload();
         }
     }
 
     async function checkActiveOrder(driverId) {
-        const res = await fetch(`/api/driver/activeOrder?driverId=${driverId}`);
-        const activeOrder = (await res.json()).data;
+        const activeOrder = (await (await fetch(`/api/driver/activeOrder?driverId=${driverId}`)).json()).data;
         if(activeOrder) {
-            currentOrderId = activeOrder.orderId;
-            currentOrderStatus = activeOrder.status;
-
-            // 渲染【当前行程】独立面板
-            document.getElementById('noActiveOrder').style.display = 'none';
-            document.getElementById('activeOrderPanel').style.display = 'block';
-
-            document.getElementById('activeOrderRoute').innerHTML = `📌 路线：从 [${activeOrder.pickupLocation}] -> [${activeOrder.dropoffLocation}]`;
-
-            if(currentOrderStatus === 1) {
-                document.getElementById('activeOrderStatusTxt').innerText = '⏳ 状态：已接单，请尽快前往起点接驾乘客';
-                document.getElementById('tripBtn').innerText = "乘客已上车，开始正式行程";
-                document.getElementById('manualInput').style.display = 'none';
-            } else if(currentOrderStatus === 2) {
-                document.getElementById('activeOrderStatusTxt').innerText = '🚗 状态：行程执行中，请注意安全驾驶';
-                document.getElementById('tripBtn').innerText = "提交数据完成结算";
-                document.getElementById('tripBtn').className = "btn btn-primary"; // 保持蓝色调不突兀
-                document.getElementById('manualInput').style.display = 'block';
-            }
-        } else {
-            currentOrderId = null;
-            document.getElementById('noActiveOrder').style.display = 'block';
-            document.getElementById('activeOrderPanel').style.display = 'none';
+            currentOrderId = activeOrder.orderId; currentOrderStatus = activeOrder.status;
+            document.getElementById('noActiveOrder').style.display = 'none'; document.getElementById('activeOrderPanel').style.display = 'block';
+            document.getElementById('activeOrderRoute').innerHTML = `📌 路线：[${activeOrder.pickupLocation}] -> [${activeOrder.dropoffLocation}]`;
+            if(currentOrderStatus === 1) { document.getElementById('activeOrderStatusTxt').innerText = '⏳ 状态：已接单'; document.getElementById('tripBtn').innerText = "乘客已上车，开始正式行程"; document.getElementById('manualInput').style.display = 'none'; }
+            else if(currentOrderStatus === 2) { document.getElementById('activeOrderStatusTxt').innerText = '🚗 状态：行程执行中'; document.getElementById('tripBtn').innerText = "提交数据完成结算"; document.getElementById('tripBtn').className = "btn btn-primary"; document.getElementById('manualInput').style.display = 'block'; }
         }
     }
 
     async function loadMyVehicle(id) {
         const v = (await (await fetch(`/api/driver/myVehicle?driverId=${id}`)).json()).data;
-        if(v) {
-            document.getElementById('vehicleDisplay').style.display = 'block';
-            document.getElementById('vehicleGrid').innerHTML = `<div class="info-item"><label>车牌号码</label><span>${v.plateNo}</span></div><div class="info-item"><label>型号与颜色</label><span>${v.model} (${v.color})</span></div>`;
-        }
+        if(v) { document.getElementById('vehicleDisplay').style.display = 'block'; document.getElementById('vehicleGrid').innerHTML = `<div class="info-item"><label>车牌号码</label><span>${v.plateNo}</span></div><div class="info-item"><label>型号与颜色</label><span>${v.model} (${v.color})</span></div>`; }
     }
 
     async function uploadImage(inputId) {
         const fileInput = document.getElementById(inputId);
         if (!fileInput || !fileInput.files || fileInput.files.length === 0) throw new Error("请必须上传图片附件");
         const formData = new FormData(); formData.append('file', fileInput.files[0]);
-        const res = await fetch('/api/file/upload', { method: 'POST', body: formData });
-        const result = await res.json();
+        const result = await (await fetch('/api/file/upload', { method: 'POST', body: formData })).json();
         if (result.code === 200) return result.data; throw new Error("上传失败");
     }
 
     async function submitProfile() {
         try {
-            const payload = {
-                userId: user.userId, name: document.getElementById('driverName').value.trim(),
-                idCard: document.getElementById('idCard').value.trim(), licenseNo: document.getElementById('licenseNo').value.trim(),
-                phone: document.getElementById('phone').value.trim(), plateNo: document.getElementById('plateNo').value.trim(),
-                model: document.getElementById('model').value.trim(), color: document.getElementById('color').value.trim()
-            };
-            if(!payload.name || !payload.phone || !payload.idCard || !payload.licenseNo || !payload.plateNo || !payload.model || !payload.color)
-                throw new Error("请将文本和车辆数据全部填满");
-
+            const payload = { userId: user.userId, name: document.getElementById('driverName').value.trim(), idCard: document.getElementById('idCard').value.trim(), licenseNo: document.getElementById('licenseNo').value.trim(), phone: document.getElementById('phone').value.trim(), plateNo: document.getElementById('plateNo').value.trim(), model: document.getElementById('model').value.trim(), color: document.getElementById('color').value.trim() };
+            if(!payload.name || !payload.phone || !payload.idCard || !payload.licenseNo || !payload.plateNo || !payload.model || !payload.color) throw new Error("信息不全");
             const btn = document.getElementById('submitBtn'); btn.innerText = "数据上传中..."; btn.disabled = true;
             try { payload.idCardPhoto = await uploadImage('idCardPhotoFile'); } catch(e) { throw new Error("身份证: " + e.message); }
             try { payload.licensePhoto = await uploadImage('licensePhotoFile'); } catch(e) { throw new Error("驾驶证: " + e.message); }
-
-            const res = await fetch('/api/driver/submitProfile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-            if ((await res.json()).code === 200) { alert("提交成功，请等待中心审核"); location.reload(); }
-        } catch (err) {
-            alert(err.message); document.getElementById('submitBtn').innerText = "立即提交审核"; document.getElementById('submitBtn').disabled = false;
-        }
+            if ((await (await fetch('/api/driver/submitProfile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })).json()).code === 200) { alert("提交成功，请等待中心审核"); location.reload(); }
+        } catch (err) { alert(err.message); document.getElementById('submitBtn').innerText = "立即提交审核"; document.getElementById('submitBtn').disabled = false; }
     }
 
     async function loadPendingOrders() {
-        if (currentOrderId) {
-            document.getElementById('orderList').innerHTML = '<div style="padding:40px; text-align:center; background:#fffbe6; border:1px solid #ffe58f; color:#faad14; border-radius:6px; font-weight:bold;">您当前已有正在执行的订单任务！<br>请前往左侧【当前行程管控】菜单处理，处理完毕后方可继续抢单。</div>';
-            return;
-        }
+        if (currentOrderId) return document.getElementById('orderList').innerHTML = '<div style="padding:40px; text-align:center; background:#fffbe6; color:#faad14; font-weight:bold;">您当前已有正在执行的订单任务！</div>';
         const data = (await (await fetch('/api/driver/pendingOrders')).json()).data;
         const list = document.getElementById('orderList');
         if(data.length === 0) return list.innerHTML = '<div style="text-align:center; padding:60px; color:#999; font-size:18px;">大厅内暂无派发订单</div>';
-        list.innerHTML = data.map(o => `
-                <div class="order-item">
-                    <div>
-                        <p style="color:#333; font-weight:bold; margin-bottom:8px; font-size:18px;">起点：${o.pickupLocation}</p>
-                        <p style="color:#888; font-weight:500;">终点：${o.dropoffLocation}</p>
-                    </div>
-                    <button class="btn btn-primary" onclick="grabOrder(${o.orderId})">立即抢下此单</button>
-                </div>`).join('');
+        list.innerHTML = data.map(o => `<div class="order-item"><div><p style="color:#333; font-weight:bold; margin-bottom:8px; font-size:18px;">起点：${o.pickupLocation}</p><p style="color:#888; font-weight:500;">终点：${o.dropoffLocation}</p></div><button class="btn btn-primary" onclick="grabOrder(${o.orderId})">立即抢下此单</button></div>`).join('');
     }
 
     async function grabOrder(id) {
-        const res = await fetch(`/api/driver/grabOrder?orderId=${id}&userId=${user.userId}`, {method:'POST'});
-        const result = await res.json();
-        if(result.code === 200) {
-            alert("抢单成功！系统将为您切换至行程管控面板。");
-            location.reload(); // 抢单后直接刷新，让系统自动进入状态3
-        } else alert(result.message);
+        const result = await (await fetch(`/api/driver/grabOrder?orderId=${id}&userId=${user.userId}`, {method:'POST'})).json();
+        if(result.code === 200) { alert("抢单成功！"); sessionStorage.setItem('driverTab', 3); location.reload(); } else alert(result.message);
     }
-
-    // --- 全新的订单流转控制 (位于当前行程Tab) ---
 
     async function handleTrip() {
         if (currentOrderStatus === 1) {
-            const res = await fetch(`/api/driver/startTrip?orderId=${currentOrderId}`, {method:'POST'});
-            if((await res.json()).code === 200) location.reload();
+            if((await (await fetch(`/api/driver/startTrip?orderId=${currentOrderId}`, {method:'POST'})).json()).code === 200) location.reload();
         } else {
-            const dist = document.getElementById('realDistance').value;
-            const dur = document.getElementById('realDuration').value;
+            const dist = document.getElementById('realDistance').value; const dur = document.getElementById('realDuration').value;
             if(!dist || !dur || dist <= 0 || dur <= 0) return alert("必须如实填写大于0的里程和时长");
-            const res = await fetch(`/api/driver/endTrip?orderId=${currentOrderId}&distance=${dist}&duration=${dur}`, {method:'POST'});
-            if((await res.json()).code === 200) { alert("行程圆满结束，计费流水已生成并入账。"); location.reload(); }
+            if((await (await fetch(`/api/driver/endTrip?orderId=${currentOrderId}&distance=${dist}&duration=${dur}`, {method:'POST'})).json()).code === 200) { alert("行程圆满结束"); sessionStorage.setItem('driverTab', 1); location.reload(); }
         }
     }
 
     async function cancelTrip() {
-        const reason = prompt("警告：非必要请勿随意取消订单。请输入您取消此单的明确原因：");
-        if(reason) {
-            const fd = new FormData(); fd.append('orderId', currentOrderId); fd.append('reason', reason);
-            const res = await fetch('/api/driver/cancelOrder', {method:'POST', body:fd});
-            alert((await res.json()).message); location.reload();
-        }
+        const reason = prompt("请输入取消原因：");
+        if(reason) { const fd = new FormData(); fd.append('orderId', currentOrderId); fd.append('reason', reason); await fetch('/api/driver/cancelOrder', {method:'POST', body:fd}); alert("订单已取消"); sessionStorage.setItem('driverTab', 1); location.reload(); }
+    }
+    async function reportIssue() {
+        const remark = prompt("请输入遇到情况说明：");
+        if(remark) { await fetch(`/api/driver/reportIssue?orderId=${currentOrderId}&remark=${remark}`, {method:'POST'}); alert("上报成功"); }
     }
 
-    async function reportIssue() {
-        if(!currentOrderId) return;
-        const remark = prompt("请输入您在行程中遇到的突发情况说明（将记录进账本）：");
-        if(remark) { await fetch(`/api/driver/reportIssue?orderId=${currentOrderId}&remark=${remark}`, {method:'POST'}); alert("上报成功"); }
+    async function loadMySettlements() {
+        const data = (await (await fetch(`/api/driver/mySettlements?driverId=${user.userId}`)).json()).data;
+        const list = document.getElementById('mySettList');
+        if(data.length === 0) return list.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:30px; color:#999;">暂无账单数据</td></tr>';
+
+        const sMap = {
+            0:'<span style="color:#faad14;">待确认核对</span>',
+            1:'等待财务打款',
+            2:'<span style="color:#52c41a">款项已结清</span>',
+            3:'<span style="color:#faad14">异议核查中</span>',
+            5:'<span style="color:#ff4d4f; font-weight:bold;">申诉已被驳回</span>'
+        };
+
+        list.innerHTML = data.map(s => {
+            let actionBtn = '';
+            if (s.status === 0) {
+                actionBtn = `<button class="btn btn-success" style="margin-right:8px;" onclick="actionSett(${s.settlementId}, 'confirm')">确认无误</button> <button class="btn btn-danger" onclick="actionSett(${s.settlementId}, 'dispute')">数据有误</button>`;
+            } else if (s.status === 5) {
+                actionBtn = `<button class="btn btn-success" onclick="actionSett(${s.settlementId}, 'confirm')">确认账单</button><br><span style="font-size:12px; color:#888;">(申诉机会已尽)</span>`;
+            } else {
+                actionBtn = '<span style="color:#ccc;">无需操作</span>';
+            }
+
+            return `<tr><td style="font-weight:bold; color:#1890ff;">SETT-${s.settlementId}</td><td>${s.periodStart} ~ ${s.periodEnd}</td><td style="color:#f5222d; font-weight:bold;">¥ ${s.driverShare}</td><td>${sMap[s.status]}</td><td>${actionBtn}</td></tr>`;
+        }).join('');
+    }
+
+    async function actionSett(id, action) {
+        if (action === 'confirm') {
+            if(!confirm("确定账单无误吗？确认后等待财务打款。")) return;
+            const fd = new FormData(); fd.append('settlementId', id);
+            await fetch('/api/driver/confirmSettlement', {method: 'POST', body: fd});
+            loadMySettlements();
+        } else {
+            const reason = prompt("请输入异议原因（将发送至财务部，仅限1次申诉）：");
+            if(!reason) return;
+            const fd = new FormData(); fd.append('settlementId', id); fd.append('reason', reason);
+            const res = await fetch('/api/driver/disputeSettlement', {method: 'POST', body: fd});
+            alert((await res.json()).message); loadMySettlements();
+        }
     }
 
     async function loadHistoryOrders() {
         const data = (await (await fetch(`/api/driver/historyOrders?userId=${user.userId}`)).json()).data;
         const list = document.getElementById('historyList');
         if(data.length === 0) return list.innerHTML = '<p style="text-align:center; padding:50px; color:#999; font-size:18px;">您还没有历史行程记录</p>';
-
-        list.innerHTML = data.map(o => {
-            const isCancelled = o.status === 4;
-            const bgColor = isCancelled ? '#f5f5f5' : '#fafafa';
-            const borderColor = isCancelled ? '#d9d9d9' : '#1890ff';
-            const fareHtml = isCancelled ? '<span style="color:#999;">已被取消</span>' : `<span style="font-size:24px; font-weight:bold; color:#f5222d;">¥ ${o.fare}</span>`;
-
-            return `
-                <div class="order-item" style="background:${bgColor}; border-left:4px solid ${borderColor};">
-                    <div>
-                        <p style="margin-bottom:10px; font-weight:bold; font-size:18px; color:${isCancelled ? '#999' : '#333'};">${o.pickupLocation} → ${o.dropoffLocation}</p>
-                        <p style="font-size:14px; color:#888; line-height:1.6;">
-                            里程: ${o.distance} km | 用时: ${o.duration} 分钟 <br>
-                            行程批注: <span style="${o.remark ? 'color:#faad14;' : ''}">${o.remark || '无记录'}</span>
-                        </p>
-                    </div>
-                    <div style="text-align:right;">${fareHtml}</div>
-                </div>`;
-        }).join('');
+        list.innerHTML = data.map(o => `<div class="order-item" style="background:${o.status===4?'#f5f5f5':'#fafafa'}; border-left:4px solid ${o.status===4?'#d9d9d9':'#1890ff'};"><div><p style="margin-bottom:10px; font-weight:bold; font-size:18px; color:${o.status===4?'#999':'#333'};">${o.pickupLocation} → ${o.dropoffLocation}</p><p style="font-size:14px; color:#888;">里程: ${o.distance} km | 用时: ${o.duration} 分钟 <br>批注: <span style="${o.remark ? 'color:#faad14;' : ''}">${o.remark || '无'}</span></p></div><div style="text-align:right;">${o.status===4?'<span style="color:#999;">已被取消</span>':`<span style="font-size:24px; font-weight:bold; color:#f5222d;">¥ ${o.fare}</span>`}</div></div>`).join('');
     }
 
-    async function applyResign() { if(confirm("必须保证名下无任何未完成订单方可离职。确认提交申请？")) { await fetch(`/api/driver/applyResign?driverId=${user.userId}`, {method:'POST'}); location.reload(); } }
     function logout() { localStorage.removeItem('driverUser'); window.location.href='/index.html'; }
-    switchTab(1);
+    const activeTab = sessionStorage.getItem('driverTab') || 1;
+    switchTab(parseInt(activeTab));
 </script>
 </body>
 </html>

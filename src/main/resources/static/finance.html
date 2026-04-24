@@ -6,119 +6,159 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, "Microsoft YaHei", sans-serif; }
         body { display: flex; height: 100vh; background-color: #f0f2f5; color: #333; font-size: 16px; }
-        .sidebar { width: 240px; background-color: #001529; color: #fff; display: flex; flex-direction: column; }
+        .sidebar { width: 250px; background-color: #001529; color: #fff; display: flex; flex-direction: column; }
         .logo { height: 70px; line-height: 70px; text-align: center; font-size: 20px; font-weight: bold; background-color: #002140; }
         .nav { list-style: none; padding-top: 15px; }
         .nav li { padding: 20px 24px; cursor: pointer; transition: 0.3s; font-size: 17px; border-left: 4px solid transparent; }
-        .nav li:hover { background-color: #1890ff; }
-        .nav li.active { background-color: #1890ff; border-left-color: #fff; }
+        .nav li:hover { background-color: #2F4056; color: #fff; }
+        .nav li.active { background-color: #1890ff; color: #fff; border-left-color: #fff; }
         .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
         .header { height: 70px; background-color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; padding: 0 30px; z-index: 10; }
+        .btn-logout { background-color: #ff4d4f; color: white; padding: 10px 24px; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; transition: 0.3s; font-weight: 500; }
+        .btn-logout:hover { background-color: #ff7875; }
         .content { flex: 1; padding: 30px; overflow-y: auto; }
         .tab-content { display: none; }
         .tab-content.active { display: block; }
         .card { background: #fff; border-radius: 8px; padding: 30px; margin-bottom: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
         .card-title { font-size: 20px; font-weight: 600; padding-bottom: 20px; border-bottom: 1px solid #f0f0f0; margin-bottom: 25px; color: #333; }
-        input, select { width: 100%; padding: 12px 15px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 16px; margin-bottom: 10px;}
-        input:focus, select:focus { border-color: #1890ff; outline: none; }
-        .btn { padding: 12px 24px; border: none; border-radius: 4px; cursor: pointer; color: white; font-size: 16px; transition: 0.3s; margin-right: 10px; font-weight: 500;}
+        input, select { width: 100%; padding: 12px 15px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 16px; outline: none; }
+        input:focus, select:focus { border-color: #1890ff; }
+        .btn { padding: 12px 24px; border: none; border-radius: 4px; cursor: pointer; color: white; font-size: 16px; transition: 0.3s; font-weight: 500;}
         .btn-primary { background-color: #1890ff; }
         .btn-success { background-color: #52c41a; }
         .btn-warning { background-color: #faad14; }
         .btn-danger { background-color: #ff4d4f; }
         table { width: 100%; border-collapse: collapse; text-align: left; font-size: 16px; }
         th, td { padding: 18px 15px; border-bottom: 1px solid #f0f0f0; }
-        th { background-color: #fafafa; font-weight: 600; }
+        th { background-color: #fafafa; font-weight: 600; color: #555; }
+        .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 25px; margin-top: 20px; }
+        .stat-box { background: #fafafa; padding: 25px; border-radius: 8px; border: 1px solid #e8e8e8; text-align: center; }
+        .stat-box .label { color: #888; font-size: 16px; margin-bottom: 15px; }
+        .stat-box .val { font-size: 32px; font-weight: bold; color: #1890ff; }
         .preset-bar { display: flex; gap: 15px; margin-bottom: 30px; padding: 20px; background: #fafafa; border-radius: 6px; border: 1px solid #eee; align-items: center;}
+
+        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:100; align-items:center; justify-content:center; }
+        .modal-content { background:white; padding:30px; border-radius:8px; width:600px; box-shadow:0 4px 12px rgba(0,0,0,0.15); }
     </style>
 </head>
 <body>
 <div class="sidebar">
     <div class="logo">财务管理系统</div>
     <ul class="nav">
-        <li id="nav1" class="active" onclick="switchTab(1)">月度对账结算</li>
-        <li id="nav2" onclick="switchTab(2)">计费规则管理</li>
-        <li id="nav3" onclick="switchTab(3)">全网订单总览</li>
+        <li id="nav1" class="active" onclick="switchTab(1)">宏观对账面板</li>
+        <li id="nav2" onclick="switchTab(2)">司机账单打款</li>
+        <li id="nav3" onclick="switchTab(3)">计费方案配置</li>
     </ul>
 </div>
 <div class="main">
     <div class="header">
-        <div id="pageTitle" style="font-weight:600; font-size: 22px;">结算中心</div>
+        <div id="pageTitle" style="font-weight:600; font-size: 22px;">宏观对账面板</div>
         <div>
             <span id="welcomeText" style="margin-right: 20px; font-weight: 500;"></span>
-            <button class="btn btn-danger" onclick="logout()">退出系统</button>
+            <button class="btn-logout" onclick="logout()">退出系统</button>
         </div>
     </div>
     <div class="content">
+
         <div id="tab1" class="tab-content active">
-            <div class="card">
-                <div class="card-title">执行聚合核算</div>
-                <div style="display:flex; gap:20px; align-items:flex-end;">
-                    <div style="flex:1;"><label>开始日期</label><input type="date" id="startDate"></div>
-                    <div style="flex:1;"><label>结束日期</label><input type="date" id="endDate"></div>
-                    <button class="btn btn-primary" style="height:48px; margin-bottom:15px;" onclick="genSett()">一键核算并出账</button>
+            <div class="card" style="background: #e6f7ff; border: 1px solid #91d5ff;">
+                <div class="card-title" style="border-bottom: none; margin-bottom: 0;">指定周期生成结算与宏观统计</div>
+                <div style="display:flex; gap:20px; align-items:flex-end; margin-top: 20px;">
+                    <div style="flex:1;"><label style="display:block; margin-bottom:8px;">统计开始日期</label><input type="date" id="statStart"></div>
+                    <div style="flex:1;"><label style="display:block; margin-bottom:8px;">统计结束日期</label><input type="date" id="statEnd"></div>
+                    <button class="btn btn-primary" style="height:48px; margin-bottom:0; padding:0 40px;" onclick="loadMonthlyStats()">执行统计并生成最新账单</button>
                 </div>
             </div>
+
             <div class="card">
-                <div class="card-title">司机结算账单流水</div>
+                <div class="card-title">该周期内全网宏观财务数据汇总</div>
+                <div class="stat-grid" id="statsBoard">
+                    <div class="stat-box"><div class="label">完成单量总计 (笔)</div><div class="val" style="color:#333;">-</div></div>
+                    <div class="stat-box"><div class="label">全网营收总流水 (元)</div><div class="val">-</div></div>
+                    <div class="stat-box"><div class="label">司机应分润总计 (元)</div><div class="val" style="color:#52c41a;">-</div></div>
+                    <div class="stat-box"><div class="label">平台抽成利润 (元)</div><div class="val" style="color:#faad14;">-</div></div>
+                </div>
+            </div>
+
+            <div class="card" id="periodSettlementCard" style="display: none;">
+                <div class="card-title">该周期生成的司机账单明细</div>
                 <table>
-                    <thead><tr><th>单号</th><th>司机编号</th><th>周期</th><th>总流水</th><th>司机利润</th><th>状态</th><th>操作</th></tr></thead>
-                    <tbody id="settTable"></tbody>
+                    <thead><tr><th>结算单号</th><th>司机编号</th><th>总流水</th><th>司机应得</th><th>单据状态</th></tr></thead>
+                    <tbody id="periodSettTable"></tbody>
                 </table>
             </div>
         </div>
 
         <div id="tab2" class="tab-content">
-            <div class="card" style="background: #f0f5ff;">
-                <div class="card-title">计费预案配置 (支持修改与新建)</div>
-                <div class="preset-bar">
-                    <span style="font-weight:bold;">提取已有方案：</span>
-                    <select id="presetSelect" style="width: 250px; margin:0;"></select>
-                    <button class="btn btn-primary" style="margin:0;" onclick="applySelectedRule()">载入面板</button>
-
-                    <span style="font-weight:bold; margin-left:30px;">快速填表模板：</span>
-                    <button class="btn btn-success" onclick="applyPreset('Normal')">常规</button>
-                    <button class="btn btn-warning" onclick="applyPreset('Night')">夜间</button>
-                    <button class="btn btn-danger" onclick="applyPreset('Holiday')">节假日</button>
-                </div>
-
-                <input type="hidden" id="rId"> <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:20px;">
-                <div><label>方案名称</label><input type="text" id="rName"></div>
-                <div><label>起步价 (元)</label><input type="number" id="rBase"></div>
-                <div><label>起步里程 (km)</label><input type="number" id="rDist"></div>
-                <div><label>里程单价 (元/km)</label><input type="number" id="rKm"></div>
-                <div><label>时长单价 (元/分)</label><input type="number" id="rMin"></div>
-                <div><label>司机分成比例</label><input type="number" id="rRate" step="0.1"></div>
-            </div>
-
-                <div style="margin-top:20px; text-align:right; border-top: 1px dashed #ccc; padding-top: 20px;">
-                    <button class="btn btn-warning" style="padding: 12px 30px;" onclick="updateRule()">修改当前载入的方案</button>
-                    <button class="btn btn-primary" style="padding: 12px 30px;" onclick="saveNewRule()">发布为全新方案</button>
-                </div>
-            </div>
             <div class="card">
-                <div class="card-title">规则发布历史</div>
+                <div class="card-title">司机结算明细与打款审核台账</div>
+                <div style="margin-bottom: 15px; color: #888;">注意：结算单一旦出账，其包含的订单将被财务系统锁定，调度端无法再对其进行异常扣款操作。司机确认后方可进行最终打款。</div>
                 <table>
-                    <thead><tr><th>方案名称</th><th>起步价</th><th>单价</th><th>分成</th><th>状态</th></tr></thead>
-                    <tbody id="ruleList"></tbody>
+                    <thead><tr><th>结算单号</th><th>司机编号</th><th>核算周期</th><th>总流水</th><th>司机应得</th><th>状态</th><th>打款/异议操作</th></tr></thead>
+                    <tbody id="settTable"></tbody>
                 </table>
             </div>
         </div>
 
         <div id="tab3" class="tab-content">
+            <div class="card" style="background: #f6ffed; border: 1px solid #b7eb8f;">
+                <div class="card-title" style="color:#389e0d; border-bottom-color:#b7eb8f;">发布与修改计费预案</div>
+                <div style="display:flex; gap:15px; margin-bottom:20px; align-items:center; background:#fff; padding:15px; border-radius:4px;">
+                    <span style="font-weight:bold; min-width:120px;">读取历史方案：</span>
+                    <select id="presetSelect" style="margin:0;"></select>
+                    <button class="btn btn-success" style="margin:0;" onclick="applySelectedRule()">载入面板</button>
+                </div>
+                <input type="hidden" id="rId">
+                <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:20px;">
+                    <div><label style="display:block; margin-bottom:8px; font-weight:bold;">自定义方案名称</label><input type="text" id="rName"></div>
+                    <div><label style="display:block; margin-bottom:8px;">起步价 (元)</label><input type="number" id="rBase"></div>
+                    <div><label style="display:block; margin-bottom:8px;">起步里程 (km)</label><input type="number" id="rDist"></div>
+                    <div><label style="display:block; margin-bottom:8px;">里程单价 (元/km)</label><input type="number" id="rKm"></div>
+                    <div><label style="display:block; margin-bottom:8px;">时长单价 (元/分)</label><input type="number" id="rMin"></div>
+                    <div><label style="display:block; margin-bottom:8px;">司机分成比例 (0~1之间)</label><input type="number" id="rRate" step="0.1"></div>
+                </div>
+                <div style="margin-top: 30px; text-align: right;">
+                    <button class="btn btn-warning" onclick="updateRule()">仅修改当前方案(不留痕)</button>
+                    <button class="btn btn-primary" onclick="saveNewRule()">归档为新方案并发布</button>
+                </div>
+            </div>
             <div class="card">
-                <div class="card-title">全局行程订单 (财务审计账本)</div>
+                <div class="card-title">全网计费方案记录档案</div>
                 <table>
-                    <thead><tr><th>订单单号</th><th>执勤司机</th><th>行程路径</th><th>费用(元)</th><th>状态</th><th>异常/扣款记录</th></tr></thead>
-                    <tbody id="orderList"></tbody>
+                    <thead><tr><th>方案自定义名称</th><th>起步价</th><th>超出单价</th><th>分成比例</th><th>状态</th></tr></thead>
+                    <tbody id="ruleList"></tbody>
                 </table>
             </div>
         </div>
     </div>
 </div>
 
+<div class="modal" id="disputeModal">
+    <div class="modal-content">
+        <h3 style="font-size:22px; margin-bottom:20px; color:#faad14;">处理司机账单异议</h3>
+
+        <div style="background:#fafafa; padding:20px; border-radius:6px; border:1px solid #eee; margin-bottom:20px;">
+            <label style="color:#888; display:block; margin-bottom:8px; font-size:14px;">司机提交的详细异议说明：</label>
+            <div id="disputeReasonText" style="font-size:18px; font-weight:bold; color:#333; word-break:break-all;"></div>
+        </div>
+
+        <div style="color:#555; font-size:14px; margin-bottom:25px; line-height:1.6;">
+            <strong>处理说明：</strong><br>
+            1. <b>同意打回：</b>原账单将被<span style="color:#ff4d4f;font-weight:bold;">彻底作废</span>，释放订单给调度去修正金额。<br>
+            2. <b>维持原判：</b>拒绝调整金额，强行锁定账单让司机确认。
+        </div>
+
+        <input type="hidden" id="disputeSettId">
+
+        <div style="display: flex; justify-content: flex-end; gap: 15px; border-top: 1px solid #eee; padding-top: 20px;">
+            <button class="btn btn-default" style="margin:0; background:#f0f0f0; color:#333;" onclick="document.getElementById('disputeModal').style.display='none'">暂不处理</button>
+            <button class="btn btn-danger" style="margin:0;" onclick="rejectDispute()">拒绝 (维持原判)</button>
+            <button class="btn btn-primary" style="margin:0;" onclick="agreeDispute()">同意 (打回调度)</button>
+        </div>
+    </div>
+</div>
+
 <script>
-    // 【核心修复】读取专属的 financeUser
     const user = JSON.parse(localStorage.getItem('financeUser'));
     if (!user || user.type !== 'finance') window.location.href = '/index.html';
     else { document.getElementById('welcomeText').innerText = `财务专员: ${user.username}`; }
@@ -126,44 +166,123 @@
     let globalRules = [];
 
     function switchTab(idx) {
+        sessionStorage.setItem('financeTab', idx);
         document.querySelectorAll('.nav li').forEach(li => li.classList.remove('active'));
         document.getElementById('nav'+idx).classList.add('active');
         document.querySelectorAll('.tab-content').forEach(c => c.style.display='none');
         document.getElementById('tab'+idx).style.display='block';
-        const titles = {1: '月度对账结算', 2: '计费规则管理', 3: '全网订单总览'};
+        const titles = {1: '宏观对账面板', 2: '司机账单打款', 3: '计费方案配置'};
         document.getElementById('pageTitle').innerText = titles[idx];
 
-        if(idx === 1) loadSett();
-        if(idx === 2) loadRules();
-        if(idx === 3) loadAllOrders();
+        if(idx === 2) loadSett();
+        if(idx === 3) loadRules();
     }
 
-    // --- 计费规则逻辑 ---
-    const presets = {
-        'Normal': { name: '常规方案', base: 10, dist: 3, km: 2.5, min: 0.5, rate: 0.8 },
-        'Night': { name: '夜间方案', base: 13, dist: 3, km: 3.2, min: 0.8, rate: 0.75 },
-        'Holiday': { name: '节假日方案', base: 15, dist: 2, km: 3.5, min: 1.0, rate: 0.85 }
-    };
+    async function loadMonthlyStats() {
+        const start = document.getElementById('statStart').value;
+        const end = document.getElementById('statEnd').value;
+        if(!start || !end) return alert("请先选择用于统计和出账的准确起止日期。");
 
-    function applyPreset(p) {
-        const data = presets[p];
-        document.getElementById('rId').value = ''; // 重点：清空ID，表示这是一个新草稿
-        document.getElementById('rName').value = data.name;
-        document.getElementById('rBase').value = data.base;
-        document.getElementById('rDist').value = data.dist;
-        document.getElementById('rKm').value = data.km;
-        document.getElementById('rMin').value = data.min;
-        document.getElementById('rRate').value = data.rate;
+        const fd = new FormData(); fd.append('startDate', start); fd.append('endDate', end);
+        await fetch('/api/finance/generateSettlement', {method:'POST', body:fd});
+
+        const res = await fetch(`/api/finance/monthlyStats?startDate=${start}&endDate=${end}`);
+        const data = (await res.json()).data;
+
+        document.getElementById('statsBoard').innerHTML = `
+                <div class="stat-box"><div class="label">完成单量总计 (笔)</div><div class="val" style="color:#333;">${data.totalOrders}</div></div>
+                <div class="stat-box"><div class="label">全网营收总流水 (元)</div><div class="val">¥ ${data.totalFare}</div></div>
+                <div class="stat-box"><div class="label">司机应分润总计 (元)</div><div class="val" style="color:#52c41a;">¥ ${data.driverShare}</div></div>
+                <div class="stat-box"><div class="label">平台抽成利润 (元)</div><div class="val" style="color:#faad14;">¥ ${data.platformShare}</div></div>
+            `;
+
+        document.getElementById('periodSettlementCard').style.display = 'block';
+        const allSettRes = await fetch('/api/finance/settlements');
+        const allSett = (await allSettRes.json()).data;
+        const periodSett = allSett.filter(s => s.periodStart === start && s.periodEnd === end);
+
+        const pBody = document.getElementById('periodSettTable');
+        const sMap = {0:'<span style="color:#faad14">等待司机确认</span>', 1:'<span style="color:#1890ff">待打款</span>', 2:'<span style="color:#52c41a">已结清</span>', 3:'<span style="color:#faad14">司机有异议</span>', 5:'<span style="color:#ff4d4f">申诉已驳回</span>'};
+        if(periodSett.length === 0) pBody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px; color:#999;">此周期内未产生有效的结算账单</td></tr>';
+        else pBody.innerHTML = periodSett.map(s => `<tr><td style="color:#1890ff; font-weight:bold;">SETT-${s.settlementId}</td><td style="font-weight:bold;">DRV-${s.driverId}</td><td style="color:#ff4d4f; font-weight:bold;">¥${s.totalFare}</td><td style="color:#52c41a; font-weight:bold;">¥${s.driverShare}</td><td>${sMap[s.status]}</td></tr>`).join('');
+
+        alert("账单生成完毕！");
     }
+
+    async function loadSett() {
+        const data = (await (await fetch('/api/finance/settlements')).json()).data;
+        const tbody = document.getElementById('settTable');
+        if(data.length === 0) return tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px; color:#999;">暂无账单数据</td></tr>';
+
+        const sMap = {
+            0:'<span style="color:#faad14">等待司机确认</span>',
+            1:'<span style="color:#1890ff; font-weight:bold;">司机已确认，待打款</span>',
+            2:'<span style="color:#52c41a">款项已结清</span>',
+            3:'<span style="color:#faad14; font-weight:bold;">司机发起异议</span>',
+            5:'<span style="color:#ff4d4f">已驳回申诉(待司机确认)</span>'
+        };
+
+        tbody.innerHTML = data.map(s => {
+            let actionBtn = '';
+            if(s.status === 0 || s.status === 5) actionBtn = '<span style="color:#999">等待确认</span>';
+            else if(s.status === 1) actionBtn = `<button class="btn btn-success" onclick="confirmSet(${s.settlementId})">确认完成线下打款</button>`;
+            else if(s.status === 2) actionBtn = '<span style="color:#ccc">已结清</span>';
+            else if(s.status === 3) actionBtn = `<button class="btn btn-warning" onclick="handleDispute(${s.settlementId}, ${s.driverId})">查阅异议并处理</button>`;
+
+            return `<tr><td style="color:#1890ff; font-weight:bold;">SETT-${s.settlementId}</td><td style="font-weight:bold;">DRV-${s.driverId}</td><td>${s.periodStart} ~ ${s.periodEnd}</td><td style="color:#ff4d4f; font-weight:bold;">¥${s.totalFare}</td><td style="color:#52c41a; font-weight:bold;">¥${s.driverShare}</td><td>${sMap[s.status]}</td><td>${actionBtn}</td></tr>`;
+        }).join('');
+    }
+
+
+    async function handleDispute(settlementId, driverId) {
+        try {
+            // 使用标准 GET 请求拉取
+            const reasonRes = await fetch(`/api/finance/getDisputeReason?driverId=${driverId}`);
+            const resJson = await reasonRes.json();
+
+            // 从 Map 结构中精准提取 reason，避开所有 null 坑
+            const reasonText = (resJson.code === 200 && resJson.data && resJson.data.reason)
+                ? resJson.data.reason
+                : '【未解析到文字说明，可能是空值】';
+
+            document.getElementById('disputeReasonText').innerText = reasonText;
+            document.getElementById('disputeSettId').value = settlementId;
+            document.getElementById('disputeModal').style.display = 'flex';
+        } catch (e) {
+            document.getElementById('disputeReasonText').innerText = '【网络请求异常，无法拉取司机说明】';
+            document.getElementById('disputeSettId').value = settlementId;
+            document.getElementById('disputeModal').style.display = 'flex';
+        }
+    }
+
+    async function agreeDispute() {
+        if(confirm("确认同意司机诉求吗？此账单将被销毁并打回给调度端！")) {
+            const fd = new FormData(); fd.append('settlementId', document.getElementById('disputeSettId').value);
+            const res = await fetch('/api/finance/agreeDispute', {method:'POST', body:fd});
+            alert((await res.json()).message);
+            document.getElementById('disputeModal').style.display = 'none'; loadSett();
+        }
+    }
+
+    async function rejectDispute() {
+        if(confirm("确定驳回司机诉求，维持原账单金额吗？")) {
+            const fd = new FormData(); fd.append('settlementId', document.getElementById('disputeSettId').value);
+            const res = await fetch('/api/finance/rejectDispute', {method:'POST', body:fd});
+            alert((await res.json()).message);
+            document.getElementById('disputeModal').style.display = 'none'; loadSett();
+        }
+    }
+
+    async function confirmSet(id) { if(confirm("确定资金已线下结算打款给司机？此操作不可逆。")) { const fd = new FormData(); fd.append('settlementId', id); await fetch('/api/finance/paySettlement', {method:'POST', body:fd}); loadSett(); } }
 
     async function loadRules() {
         const data = (await (await fetch('/api/finance/pricingRules')).json()).data;
         globalRules = data;
         const tbody = document.getElementById('ruleList');
-        tbody.innerHTML = data.map(r => `<tr><td style="font-weight:bold;">${r.ruleName}</td><td>¥${r.baseFare}</td><td>¥${r.pricePerKm}/km</td><td>${(r.driverRate*100).toFixed(0)}%</td><td>${r.status===1?'<span style="color:#1890ff; font-weight:bold;">现行</span>':'<span style="color:#999;">历史</span>'}</td></tr>`).join('');
+        tbody.innerHTML = data.map(r => `<tr><td style="font-weight:bold;">${r.ruleName}</td><td>¥${r.baseFare}</td><td>¥${r.pricePerKm}/km</td><td>${(r.driverRate*100).toFixed(0)}%</td><td>${r.status===1?'<span style="color:#1890ff; font-weight:bold;">现行使用中</span>':'<span style="color:#999;">历史归档</span>'}</td></tr>`).join('');
 
         const select = document.getElementById('presetSelect');
-        select.innerHTML = '<option value="">-- 选一个历史方案 --</option>';
+        select.innerHTML = '<option value="">-- 请下拉选择历史方案 --</option>';
         data.forEach(r => { select.innerHTML += `<option value="${r.ruleId}">${r.ruleName}</option>`; });
     }
 
@@ -172,26 +291,21 @@
         if(!id) return alert("请先选择一个方案");
         const r = globalRules.find(x => x.ruleId === id);
         if(r) {
-            document.getElementById('rId').value = r.ruleId; // 重点：填入ID，供修改使用
-            document.getElementById('rName').value = r.ruleName;
-            document.getElementById('rBase').value = r.baseFare;
-            document.getElementById('rDist').value = r.baseDistance;
-            document.getElementById('rKm').value = r.pricePerKm;
-            document.getElementById('rMin').value = r.pricePerMin;
-            document.getElementById('rRate').value = r.driverRate;
+            document.getElementById('rId').value = r.ruleId;
+            document.getElementById('rName').value = r.ruleName; document.getElementById('rBase').value = r.baseFare;
+            document.getElementById('rDist').value = r.baseDistance; document.getElementById('rKm').value = r.pricePerKm;
+            document.getElementById('rMin').value = r.pricePerMin; document.getElementById('rRate').value = r.driverRate;
         }
     }
 
-    // 修改已有方案
     async function updateRule() {
         const id = document.getElementById('rId').value;
-        if(!id) return alert("当前面板没有加载历史方案，无法修改。如果想新建，请点击右侧按钮。");
+        if(!id) return alert("请先从上方载入一个历史方案再修改！");
         const payload = { ruleId: id, ruleName: document.getElementById('rName').value, baseFare: document.getElementById('rBase').value, baseDistance: document.getElementById('rDist').value, pricePerKm: document.getElementById('rKm').value, pricePerMin: document.getElementById('rMin').value, driverRate: document.getElementById('rRate').value };
         await fetch('/api/finance/updatePricingRule', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
         alert("方案参数修改成功！"); loadRules();
     }
 
-    // 保存为新方案
     async function saveNewRule() {
         const payload = { ruleName: document.getElementById('rName').value, baseFare: document.getElementById('rBase').value, baseDistance: document.getElementById('rDist').value, pricePerKm: document.getElementById('rKm').value, pricePerMin: document.getElementById('rMin').value, driverRate: document.getElementById('rRate').value };
         if(!payload.ruleName || !payload.baseFare) return alert("必填项为空");
@@ -199,31 +313,10 @@
         alert("新方案已发布生效！"); loadRules();
     }
 
-    // --- 结算与订单逻辑 ---
-    async function loadSett() {
-        const data = (await (await fetch('/api/finance/settlements')).json()).data;
-        const tbody = document.getElementById('settTable');
-        if(data.length === 0) return tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px; color:#999;">暂无数据</td></tr>';
-        tbody.innerHTML = data.map(s => `<tr><td style="color:#1890ff; font-weight:bold;">SETT-${s.settlementId}</td><td style="font-weight:bold;">DRV-${s.driverId}</td><td>${s.periodStart} ~ ${s.periodEnd}</td><td style="color:#ff4d4f; font-weight:bold;">¥${s.totalFare}</td><td style="color:#52c41a; font-weight:bold;">¥${s.driverShare}</td><td>${s.status===0?'待打款':'已清算'}</td><td>${s.status===0?`<button class="btn btn-success" onclick="confirmSet(${s.settlementId})">确认已打款</button>`:'<span style="color:#ccc">已结清</span>'}</td></tr>`).join('');
-    }
-
-    async function loadAllOrders() {
-        const res = await fetch('/api/admin/allOrders'); // 财务复用查询订单接口
-        const data = (await res.json()).data;
-        const tbody = document.getElementById('orderList');
-        if(data.length === 0) return tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px; color:#999;">暂无行程数据</td></tr>';
-        tbody.innerHTML = data.map(o => `<tr><td style="font-weight:bold; color:#1890ff;">ORD-${o.orderId}</td><td style="font-weight:bold;">${o.driverId ? 'DRV-'+o.driverId : '待接单'}</td><td>${o.pickupLocation} -> ${o.dropoffLocation}</td><td style="color:#ff4d4f; font-weight:bold;">¥${o.fare}</td><td>${['大厅待接','司机已接','行驶中','已完成','已取消'][o.status]}</td><td style="color:#888; font-size:14px; max-width:250px;">${o.remark||'正常无备注'}</td></tr>`).join('');
-    }
-
-    async function genSett() {
-        const start = document.getElementById('startDate').value; const end = document.getElementById('endDate').value;
-        if(!start || !end) return alert("请选择日期");
-        const fd = new FormData(); fd.append('startDate', start); fd.append('endDate', end);
-        await fetch('/api/finance/generateSettlement', {method:'POST', body:fd}); loadSett();
-    }
-    async function confirmSet(id) { if(confirm("确定完成打款？")) { const fd = new FormData(); fd.append('settlementId', id); await fetch('/api/finance/confirmSettlement', {method:'POST', body:fd}); loadSett(); } }
     function logout() { localStorage.removeItem('financeUser'); window.location.href='/index.html'; }
-    switchTab(1);
+
+    const activeTab = sessionStorage.getItem('financeTab') || 1;
+    switchTab(parseInt(activeTab));
 </script>
 </body>
 </html>
